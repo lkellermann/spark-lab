@@ -16,6 +16,16 @@ O objetivo deste repositório **não** é apresentar um projeto de produto de da
 
 ----
 
+## Software necessários
+
+- [Docker Engine](https://docs.docker.com/engine/install/)
+- [Docker Compose](https://docs.docker.com/compose/)
+- [Task](https://taskfile.dev/) - Executor de tarefas (alternativa ao Make)
+
+É recomendado o uso de sistemas operacionais GNU/Linux, porém nada impede do usuário realizar as adaptações deste projeto para o seu sistema operacional de preferência.
+
+----
+
 ## Simulações
 
 Cada pasta em [experiments](experiments) é uma simulação completa de um problema de pipeline. Ela contém o código que gera os dados, o código com o problema e as soluções. Você executa o problema, encontra a causa na Spark UI e depois compara com as soluções.
@@ -50,71 +60,8 @@ O cluster padrão tem 2 workers com 4 cores e 4 GB cada. O Docker precisa de cer
 
 Para adicionar um experimento, copie [experiments/_template](experiments/_template).
 
-As seções abaixo tratam dos experimentos originais em `spark-apps`, que usam outro cluster e um dataset de 24 GB. Eles estão sendo substituídos por simulações, um de cada vez.
+Os primeiros experimentos deste projeto usavam um dataset de 24 GB e outro cluster. Eles estão na tag [`spark-apps-archive`](https://github.com/lkellermann/spark-lab/tree/spark-apps-archive/spark-apps).
 
-----
-
-## Sistema de referência
-
-Este projeto foi testado em um hardware de prateleira com as seguintes configurações:
-
-- Processador Intel i5 de 8a geração.
-- 20GB de RAM
-- Sistema Operacional Debian 11.
-
-É recomendado o uso de sistemas operacionais GNU/Linux, porém nada impede do usuário realizar as adaptações deste projeto para o seu sistema operacional de preferência.
-
-----
-
-## Software necessários
-
-- [Docker Engine](https://docs.docker.com/engine/install/)
-- [Docker Compose](https://docs.docker.com/compose/)
-- [Task](https://taskfile.dev/) - Executor de tarefas (alternativa ao Make)
-
-## Como iniciar o cluster pela primeira vez?
-
-Para iniciar o cluster pela primeira vez, execute os seguintes comandos:
-
-```sh
-task image-build
-task rund
-```
-
-Caso o usuário deseje criar um cluster com mais de um nó trabalhador, basta especificar o parâmetro `spark-worker`. Por exemplo, para criar um cluster com 3 nós trabalhadores:
-
-```sh
-task image-build
-task rund spark-worker=3
-```
-
-----
-
-## Como executar uma aplicação Spark?
-
-Para executar uma aplicação Spark utilizando este projeto, é necessário colocar o diretório contendo os arquivos da aplicação no subdiretório `spark-apps`. Em seguida, basta executar o seguinte comando:
-
-```sh
-task submit APP=caminho/relativo/a/spark-apps/app.py
-```
-
-Por exemplo, para executar a aplicação `my-apps/individual_incident.py`, executamos o seguinte comando:
-
-```sh
-task submit APP=my-apps/individual_incident.py
-```
-
-----
-
-### Exemplos com Delta Lake
-
-Este projeto inclui aplicações de exemplo com Delta Lake:
-
-```sh
-task submit APP=my-apps/clean/individual_incident_delta_liquid_clustering.py
-task submit APP=my-apps/clean/individual_incident_delta_zorder.py
-task submit APP=delta-lake-test/delta_test.py
-```
 ----
 
 ## Como monitorar a execução da minha aplicação?
@@ -133,24 +80,6 @@ Para avaliar aplicações cuja execução já fora finalizada, basta acessar o  
 
 ----
 
-## Como incluir novos datasets?
-
-Para utilizar outros datasets que não foram incluidos aqui, basta criar a estrutura de pastas dentro do subdiretório `data` com os arquivos que serão utilizados.
-
-Por exemplo, neste projeto temos o dataset `data/landing/individual_incident_archive_csv`, composto por 5 arquivos CSVs. A estrutura de pasta emula a camada `landing` de um data lake.
-
-----
-
-## Datasets utilizados
-
-- [National Incident Based Reporting System](https://dasil.grinnell.edu/DataRepository/NIBRS/Individual_Incident_Archive_CSV.zip):
-  - Formato: CSV.
-  - Tamanho compactado: ~2.1 GB
-  - Tamanho descompactado: ~24 GB.
-
-----
-
 ## Referências
 
-- [Data Analysis and Social Inquiry Lab](https://dasil.sites.grinnell.edu/downloadable-data/)
 - [Setting up a Spark standalone cluster on Docker in layman terms](https://medium.com/@MarinAgli1/setting-up-a-spark-standalone-cluster-on-docker-in-layman-terms-8cbdc9fdd14b)
