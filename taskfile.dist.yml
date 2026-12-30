@@ -3,8 +3,73 @@ version: '3'
 vars:
   COMPOSE_FILE: ./docker/composeAlpine.yml
   WORKER_COUNT: 1
+  IMAGE: kellermann92/spark-lab-base:python3.13.0-alpine3.20
+  LAB: docker compose -f docker/compose.yaml
 
 tasks:
+  # ---- Simulations: experiments/ ----
+
+  up:
+    desc: "Start the cluster. Usage: task up [WORKERS=2]"
+    deps: [volumes]
+    cmds:
+      - task: image-if-missing
+      - docker compose -f {{.COMPOSE_FILE}} down
+      - chmod 777 ./data ./spark-logs
+      - '{{.LAB}} up -d --wait'
+      - 'echo "Spark Master:   http://localhost:9090"'
+      - 'echo "History Server: http://localhost:18080"'
+    env:
+      WORKERS: '{{.WORKERS | default 2}}'
+
+  down:
+    desc: Stop the cluster. Data and Spark logs are kept
+    cmds:
+      - '{{.LAB}} down'
+      - docker compose -f {{.COMPOSE_FILE}} down --volumes
+
+  list:
+    desc: List the experiments
+    silent: true
+    cmds:
+      - |
+        for dir in experiments/[!_]*/; do
+          printf '%-24s %s\n' "$(basename "$dir")" "$(sed -n '1s/^# *//p' "$dir/README.md")"
+        done
+
+  run:
+    desc: "Run a step of an experiment. Usage: task run EXP=spill-sort [STEP=problem] [HOLD=true]"
+    silent: true
+    interactive: true
+    requires:
+      vars: [EXP]
+    cmds:
+      - '{{.LAB}} exec -e HOLD={{.HOLD | default "" | shellQuote}} spark-driver ./lab/submit.sh {{shellQuote .EXP}} {{.STEP | default "problem" | shellQuote}}'
+
+  clean:
+    desc: "Delete the data of an experiment. Usage: task clean EXP=spill-sort"
+    silent: true
+    requires:
+      vars: [EXP]
+    preconditions:
+      # Plain names only: a path such as '..' would delete more than one experiment.
+      - sh: '[[ "$EXP" =~ ^[a-z0-9][a-z0-9-]*$ ]] && test -f "experiments/$EXP/README.md"'
+        msg: "No experiment named '{{.EXP}}'. Run 'task list' to see them."
+    env:
+      EXP: '{{.EXP}}'
+    cmds:
+      # From the container, because on Linux it owns the files.
+      - '{{.LAB}} exec spark-driver rm -rf {{printf "/opt/spark/data/%s" .EXP | shellQuote}}'
+
+  image-if-missing:
+    internal: true
+    status:
+      - docker image inspect {{.IMAGE}}
+    cmds:
+      - task: image-build
+
+  # ---- Original experiments: spark-apps/ ----
+
   volumes: 
     desc: Create path for volumes.
     cmds:
@@ -22,18 +87,7 @@ tasks:
   image-build:
     desc: Build the Docker images
     cmds:
-      - docker image build ./docker -f docker/SparkAlpine.Dockerfile -t kellermann92/spark-lab-base:python3.13.0-alpine3.20
-
-  down:
-    desc: Stop and remove containers, networks, and volumes
-    cmds:
-      - docker compose -f {{.COMPOSE_FILE}} down --volumes
-
-  run:
-    desc: Run the Spark cluster with specified number of workers
-    deps: [down, volumes-permissions]
-    cmds:
-      - docker compose -f {{.COMPOSE_FILE}} up --scale spark-worker={{.WORKER_COUNT}}
+      - docker image build ./docker -f docker/SparkAlpine.Dockerfile -t {{.IMAGE}}
 
   rund:
     desc: Run the Spark cluster with specified number of workers
