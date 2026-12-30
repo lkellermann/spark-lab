@@ -1,0 +1,56 @@
+# Cluster used by the simulations in experiments/. Start it with `task up`.
+name: spark-lab
+
+x-spark: &spark
+  image: kellermann92/spark-lab-base:python3.13.0-alpine3.20
+  volumes:
+    - ./lab/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+    - ./lab:/opt/spark/lab:ro
+    - ../experiments:/opt/spark/experiments:ro
+    - ../data:/opt/spark/data
+    - ../spark-logs:/opt/spark/spark-events
+    - ivy-cache:/root/.ivy2 # keeps the Delta jars between restarts
+
+services:
+  # Runs the Spark standalone master and the driver of every application:
+  # `task run` submits from this container.
+  spark-driver:
+    <<: *spark
+    entrypoint: ["start-master.sh"]
+    environment:
+      SPARK_MASTER_HOST: spark-driver
+    ports:
+      - "127.0.0.1:9090:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Fixed size, so an experiment behaves the same on every machine.
+  # Spark starts one executor per worker, as Databricks does.
+  spark-worker:
+    <<: *spark
+    entrypoint: ["start-worker.sh", "spark://spark-driver:7077"]
+    environment:
+      SPARK_WORKER_CORES: 4
+      SPARK_WORKER_MEMORY: 4g
+    deploy:
+      replicas: ${WORKERS:-2}
+    depends_on:
+      spark-driver:
+        condition: service_healthy
+
+  spark-history-server:
+    <<: *spark
+    entrypoint: ["start-history-server.sh"]
+    ports:
+      - "127.0.0.1:18080:18080"
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:18080"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  ivy-cache:
