@@ -2,7 +2,7 @@
 name: spark-lab
 
 x-spark: &spark
-  image: kellermann92/spark-lab-base:python3.13.0-alpine3.20
+  image: spark-lab-base:local # built from SparkAlpine.Dockerfile, see spark-driver
   volumes:
     - ./lab/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
     - ./lab:/opt/spark/lab:ro
@@ -16,6 +16,10 @@ services:
   # `task run` submits from this container.
   spark-driver:
     <<: *spark
+    # Only here: the other services reuse the same image.
+    build:
+      context: .
+      dockerfile: SparkAlpine.Dockerfile
     entrypoint: ["start-master.sh"]
     environment:
       SPARK_MASTER_HOST: spark-driver
