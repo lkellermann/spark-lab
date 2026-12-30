@@ -12,6 +12,42 @@ The objective of this project is to provide files to a developer run experiments
 
 This repository is **not** about a data analytics project. It's about analyzing Spark applications. Do not expect to find complex transformations or examples of data enrichment.
 
+## Simulations
+
+Each folder in [experiments](experiments) is a self-contained simulation of a pipeline problem. It has the code that generates the data, the code with the problem, and the solutions. You run the problem, find the cause in the Spark UI, and then compare it with the solutions.
+
+```sh
+task up                    # start the cluster (builds the image the first time)
+task list                  # see the experiments
+task run EXP=spill-sort    # run the problem, generating its data if needed
+```
+
+Every run prints its Spark UI links. Start with the `README.md` of the experiment. `SOLUTION.md` has the answers, so leave it for last.
+
+| Command | What it does |
+|---|---|
+| `task run EXP=<name> STEP=<file without .py>` | Runs another step, such as a solution |
+| `task run EXP=<name> HOLD=true` | Keeps the application alive until you press Enter |
+| `task up WORKERS=3` | Starts the cluster with more workers |
+| `task clean EXP=<name>` | Deletes the data of an experiment |
+| `task down` | Stops the cluster, keeping data and logs |
+
+The default cluster has 2 workers with 4 cores and 4 GB each. Docker needs about 8 CPUs and 14 GB of memory for it.
+
+### If you know Databricks
+
+| Databricks | Here |
+|---|---|
+| Compute page | Spark Master UI, <http://localhost:9090> |
+| Spark UI of a running cluster | The first link printed by `task run` |
+| Spark UI of a finished job | History Server, <http://localhost:18080> |
+| Notebook | `problem.py` and the other steps, in the Databricks notebook source format |
+| Spark config of the cluster | `compute.conf`, or `<step>.conf` for a single step |
+
+To add an experiment, copy [experiments/_template](experiments/_template).
+
+The sections below cover the original experiments in `spark-apps`, which use a separate cluster and a 24 GB dataset. They are being replaced by simulations one at a time.
+
 ## Hardware utilized in this project
 
 All experiments here ran in the following hardware:

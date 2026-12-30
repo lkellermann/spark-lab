@@ -16,6 +16,44 @@ O objetivo deste repositório **não** é apresentar um projeto de produto de da
 
 ----
 
+## Simulações
+
+Cada pasta em [experiments](experiments) é uma simulação completa de um problema de pipeline. Ela contém o código que gera os dados, o código com o problema e as soluções. Você executa o problema, encontra a causa na Spark UI e depois compara com as soluções.
+
+```sh
+task up                    # inicia o cluster (cria a imagem na primeira vez)
+task list                  # lista os experimentos
+task run EXP=spill-sort    # executa o problema, gerando os dados se necessário
+```
+
+Cada execução mostra os links da Spark UI. Comece pelo `README.md` do experimento. O `SOLUTION.md` tem as respostas, então deixe-o para o final. Os textos dos experimentos estão em inglês.
+
+| Comando | O que faz |
+|---|---|
+| `task run EXP=<nome> STEP=<arquivo sem .py>` | Executa outra etapa, como uma solução |
+| `task run EXP=<nome> HOLD=true` | Mantém a aplicação ativa até você pressionar Enter |
+| `task up WORKERS=3` | Inicia o cluster com mais workers |
+| `task clean EXP=<nome>` | Apaga os dados de um experimento |
+| `task down` | Para o cluster e mantém os dados e os logs |
+
+O cluster padrão tem 2 workers com 4 cores e 4 GB cada. O Docker precisa de cerca de 8 CPUs e 14 GB de memória.
+
+### Se você conhece o Databricks
+
+| Databricks | Aqui |
+|---|---|
+| Página Compute | Spark Master UI, <http://localhost:9090> |
+| Spark UI de um cluster ativo | O primeiro link mostrado pelo `task run` |
+| Spark UI de um job finalizado | History Server, <http://localhost:18080> |
+| Notebook | `problem.py` e as outras etapas, no formato de notebook do Databricks |
+| Spark config do cluster | `compute.conf`, ou `<etapa>.conf` para uma única etapa |
+
+Para adicionar um experimento, copie [experiments/_template](experiments/_template).
+
+As seções abaixo tratam dos experimentos originais em `spark-apps`, que usam outro cluster e um dataset de 24 GB. Eles estão sendo substituídos por simulações, um de cada vez.
+
+----
+
 ## Sistema de referência
 
 Este projeto foi testado em um hardware de prateleira com as seguintes configurações:
