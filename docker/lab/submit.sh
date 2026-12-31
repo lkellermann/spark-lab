@@ -33,7 +33,7 @@ submit() {
   done
 
   # The application has no id yet, so the driver logs start in a folder of the run.
-  # run_step.py adds a link to the folder of the application.
+  # run_step.py adds a link to the folder of the application, and otelcol.yaml reads both.
   local run logs
   run=$exp/$1/$(date +%Y%m%d-%H%M%S)
   logs=$work/running/$run
@@ -43,6 +43,17 @@ submit() {
   # Executors start in their own folder of executor-logs, where gc.log ends up.
   local driver_java="-Xlog:gc*:file=$logs/driver/gc.log:time,uptime,level,tags"
   local executor_java='-Xlog:gc*:file=gc.log:time,uptime,level,tags'
+  if [ "${MONITORING:-}" = true ]; then
+    local agent
+    agent="-javaagent:/opt/otel/agent.jar -Dotel.javaagent.configuration-file=/opt/otel/agent.properties"
+    driver_java+=" $agent -Dotel.service.name=spark-driver"
+    driver_java+=" -Dotel.resource.attributes=service.instance.id=$run,spark.run=$run,spark.process=driver"
+    executor_java+=" $agent -Dotel.service.name=spark-executor"
+    # Spark's own counters, for spill and shuffle. otelcol.yaml picks the ones to keep.
+    executor_java+=" -Dotel.instrumentation.dropwizard-metrics.enabled=true"
+    executor_java+=" -Dotel.resource.attributes=service.instance.id={{APP_ID}}/{{EXECUTOR_ID}}"
+    executor_java+=",spark.run=$run,spark.process=executor-{{EXECUTOR_ID}},spark.app.id={{APP_ID}}"
+  fi
 
   # Show stdout and stderr, and keep a copy of each. With -i, Ctrl+C does not stop the copies
   # before the driver has written its last lines.
@@ -65,6 +76,7 @@ submit() {
     mkdir -p "$app"
     mv "$logs/driver" "$app/driver"
   else
+    sleep 1 # it can be so short that the monitoring has not seen the files yet
     mv "$logs/driver" "$work/not-started-${run//\//-}"
   fi
   (cd "$work" && rmdir -p --ignore-fail-on-non-empty "running/$run")
