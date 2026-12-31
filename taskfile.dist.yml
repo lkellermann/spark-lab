@@ -2,6 +2,14 @@ version: '3'
 
 vars:
   IMAGE: spark-lab-base:local
+  # Where .github/workflows/release.yml publishes the image, with its id as one of the tags
+  PUBLISHED_IMAGE: ghcr.io/leandroasaservice/spark-lab
+  # Changes with the Dockerfile and the files that it copies from docker/.
+  IMAGE_ID:
+    sh: |
+      cd docker
+      cat Dockerfile $(awk '/^COPY/ { for (i = 2; i < NF; i++) if ($i ~ /^\.\//) print $i }' Dockerfile) | git hash-object --stdin
+  BUILD: docker image build ./docker -t {{.IMAGE}} --label spark-lab.id={{.IMAGE_ID}}
   LAB: docker compose -f docker/compose.yaml
 
 tasks:
@@ -94,11 +102,19 @@ tasks:
 
   image-if-missing:
     internal: true
+    silent: true
     status:
-      # Older images have another version of Spark, or no Delta jars.
-      - docker run --rm --entrypoint sh {{.IMAGE}} -c 'ls /opt/spark/jars/delta-spark_4.3_*.jar'
+      # An image with another id was made of other files.
+      - >-
+        test "$(docker image inspect --format '{{`{{index .Config.Labels "spark-lab.id"}}`}}' {{.IMAGE}})" = {{.IMAGE_ID}}
     cmds:
-      - task: image-build
+      - |
+        if docker pull {{.PUBLISHED_IMAGE}}:{{.IMAGE_ID}}; then
+          docker tag {{.PUBLISHED_IMAGE}}:{{.IMAGE_ID}} {{.IMAGE}}
+        else
+          echo "There is no published image for the files in docker/, so it is built here."
+          {{.BUILD}}
+        fi
 
   volumes:
     desc: Create path for volumes.
@@ -108,6 +124,12 @@ tasks:
       - mkdir -p ./executor-logs
 
   image-build:
-    desc: Build the Docker images
+    desc: Build the Docker image
     cmds:
-      - docker image build ./docker -t {{.IMAGE}}
+      - '{{.BUILD}}'
+
+  image-id:
+    desc: Print the id of the files that the image is made of
+    silent: true
+    cmds:
+      - echo {{.IMAGE_ID}}
