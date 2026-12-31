@@ -26,7 +26,7 @@ task release:promote          # release the latest candidate, as v1.1.0
 - **`task release:rc`** creates the tag on your current commit, which has to be on `main` on GitHub. GitHub then builds and tests the image for Intel/AMD and ARM, publishes it, and creates a pre-release. Without `VERSION`, `task up` never downloads a candidate.
 - **`task release:promote`** releases the same image, without building it again. From then on, `task up` downloads it. To release another candidate, use `RC_TAG=v1.1.0-rc.1`.
 
-Each release has two files, `sbom-amd64.spdx.json` and `sbom-arm64.spdx.json`, which list the packages of the image. After publishing a release, candidates included, nobody can change its files or move its tag. If you delete it, its number cannot be used again.
+Each release has three files: `spark-lab.tar.gz`, the code that the README downloads, and `sbom-amd64.spdx.json` and `sbom-arm64.spdx.json`, which list the packages of the image. After publishing a release, candidates included, nobody can change its files or move its tag. If you delete it, its number cannot be used again.
 
 The number comes from what changed since the last release:
 
