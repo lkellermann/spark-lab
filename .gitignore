@@ -1,6 +1,7 @@
 .archive/*
 .old/*
 .DS_Store
+__pycache__/
 spark-logs/*
 executor-logs/*
 data/**

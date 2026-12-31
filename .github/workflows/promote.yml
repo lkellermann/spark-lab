@@ -1,0 +1,121 @@
+# Releases a candidate that release.yml published. It does not build anything: the image that was tested also gets
+# the tags of the final version. `task release:promote` starts it, and running that is the approval.
+name: promote
+
+on:
+  workflow_dispatch:
+    inputs:
+      rc_tag:
+        description: The candidate, such as v1.0.0-rc.1. If empty, the latest one.
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promote
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      candidate: ${{ steps.release.outputs.candidate }}
+      final: ${{ steps.release.outputs.final }}
+      title: ${{ steps.release.outputs.title }}
+      previous: ${{ steps.release.outputs.previous }}
+      commit: ${{ steps.image.outputs.commit }}
+      digest: ${{ steps.image.outputs.digest }}
+      id: ${{ steps.image.outputs.id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+        with:
+          version: 3.55.0
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Choose the candidate, and check that its final version does not exist
+        id: release
+        env:
+          RC_TAG: ${{ inputs.rc_tag }}
+        run: python3 scripts/release.py promote "$RC_TAG" >> "$GITHUB_OUTPUT"
+      # GitHub refuses a tag made by a workflow if the commit has other workflows than main, whatever the permissions.
+      # Without this check, that would only fail after publishing the image.
+      - name: Check that a workflow can tag the commit
+        env:
+          CANDIDATE: ${{ steps.release.outputs.candidate }}
+        run: |
+          if [ -n "$(git diff --no-renames --diff-filter=AM --name-only origin/main "$CANDIDATE" -- .github/workflows)" ]; then
+            echo "::error::The workflows of main changed after $CANDIDATE, so GitHub does not let this one tag its commit. Create another candidate with 'task release:rc'."
+            exit 1
+          fi
+      - name: Get the image and its id, from the commit of the candidate
+        id: image
+        env:
+          CANDIDATE: ${{ steps.release.outputs.candidate }}
+        run: |
+          digest=$(docker buildx imagetools inspect "$IMAGE:${CANDIDATE#v}" --format '{{.Manifest.Digest}}') || {
+            echo "::error::$CANDIDATE has no image. Check that its 'release' run passed."
+            exit 1
+          }
+          git switch --quiet --detach "$CANDIDATE"
+          id=$(task image-id)
+          {
+            echo "commit=$(git rev-parse HEAD)"
+            echo "digest=$digest"
+            echo "id=$id"
+          } >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      packages: write
+    env:
+      CANDIDATE: ${{ needs.check.outputs.candidate }}
+      FINAL: ${{ needs.check.outputs.final }}
+    steps:
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Tag the image with the version and the id, which `task up` looks for
+        env:
+          DIGEST: ${{ needs.check.outputs.digest }}
+          ID: ${{ needs.check.outputs.id }}
+        run: |
+          docker buildx imagetools create --tag "$IMAGE:${FINAL#v}" --tag "$IMAGE:$ID" "$IMAGE@$DIGEST"
+          for tag in "${FINAL#v}" "$ID"; do
+            published=$(docker buildx imagetools inspect "$IMAGE:$tag" --format '{{.Manifest.Digest}}')
+            if [ "$published" != "$DIGEST" ]; then
+              echo "::error::$IMAGE:$tag is not the image of $CANDIDATE."
+              exit 1
+            fi
+          done
+      # It also creates the tag. If this fails, there is no tag either, so the workflow can run again.
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT: ${{ needs.check.outputs.commit }}
+          TITLE: ${{ needs.check.outputs.title }}
+          PREVIOUS: ${{ needs.check.outputs.previous }}
+        run: |
+          gh release create "$FINAL" --target "$COMMIT" --title "$TITLE" \
+            --generate-notes --notes-start-tag "$PREVIOUS" \
+            --notes "Image: \`$IMAGE:${FINAL#v}\`, for Intel/AMD and ARM."
+          echo "::notice::Released $FINAL from $CANDIDATE."

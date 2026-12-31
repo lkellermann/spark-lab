@@ -2,7 +2,8 @@
 name: spark-lab
 
 x-spark: &spark
-  image: spark-lab-base:local # built from the Dockerfile, see spark-driver
+  # Built from the Dockerfile, see spark-driver. `task up VERSION=...` replaces it with a published one.
+  image: ${SPARK_IMAGE:-spark-lab-base:local}
   volumes:
     - ./lab/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
     - ./lab:/opt/spark/lab:ro

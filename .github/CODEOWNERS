@@ -2,6 +2,7 @@
 # Not experiments/, so that adding one stays simple.
 /.github/                 @lkellermann
 /docker/                  @lkellermann
+/scripts/                 @lkellermann
 /taskfile.dist.yml        @lkellermann
 /.pre-commit-config.yaml  @lkellermann
 /pyproject.toml           @lkellermann

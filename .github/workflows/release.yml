@@ -1,11 +1,10 @@
-# Publishes the image and a GitHub release for each tag with a version of Spark:
-#   git tag spark4.3.0 && git push origin spark4.3.0
-# For another release with the same Spark, add a number: spark4.3.0-2.
+# Publishes the image and a GitHub pre-release for each candidate of a version. `task release:rc` creates the tag.
+# promote.yml turns a candidate into the final version, without building it again.
 name: release
 
 on:
   push:
-    tags: ["spark[0-9]*"]
+    tags: ["v*.*.*-rc.*"]
   # A change to this file only builds and tests the images.
   pull_request:
     paths: [.github/workflows/release.yml]
@@ -24,6 +23,8 @@ jobs:
       image: ${{ steps.image.outputs.image }}
       id: ${{ steps.image.outputs.id }}
       version: ${{ steps.image.outputs.version }}
+      title: ${{ steps.release.outputs.title }}
+      previous: ${{ steps.release.outputs.previous }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,21 +38,22 @@ jobs:
           {
             echo "image=$(sed -n 's/^  PUBLISHED_IMAGE: //p' taskfile.dist.yml)"
             echo "id=$(task image-id)"
-            echo "version=${GITHUB_REF_NAME#spark}"
+            echo "version=${GITHUB_REF_NAME#v}"
           } >> "$GITHUB_OUTPUT"
       - name: Check the tag
         if: github.event_name == 'push'
         env:
           IMAGE: ${{ steps.image.outputs.image }}
-          VERSION: ${{ steps.image.outputs.version }}
         run: |
           fail() { echo "::error::$1"; exit 1; }
           [ "$IMAGE" = "ghcr.io/$GITHUB_REPOSITORY" ] ||
             fail "'task up' downloads $IMAGE, but this repository publishes ghcr.io/$GITHUB_REPOSITORY."
-          grep -qxF "ARG SPARK_VERSION=${VERSION%-*}" docker/Dockerfile ||
-            fail "The Dockerfile has another version of Spark."
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main ||
             fail "This commit is not on main."
+      - name: Get the title and the start of the notes
+        id: release
+        if: github.event_name == 'push'
+        run: python3 scripts/release.py describe "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
 
   image:
     needs: check
@@ -109,7 +111,6 @@ jobs:
       packages: write
     env:
       IMAGE: ${{ needs.check.outputs.image }}
-      ID: ${{ needs.check.outputs.id }}
       VERSION: ${{ needs.check.outputs.version }}
     steps:
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -117,14 +118,16 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
-      - name: Join both images under the version and the id, which `task up` looks for
-        run: |
-          docker buildx imagetools create --tag "$IMAGE:$VERSION" --tag "$IMAGE:$ID" \
-            "$IMAGE:$VERSION-amd64" "$IMAGE:$VERSION-arm64"
-      - name: Create the release
+      # Not under the id, which only promote.yml adds: a plain `task up` must not get a candidate.
+      - name: Join both images under the version
+        run: docker buildx imagetools create --tag "$IMAGE:$VERSION" "$IMAGE:$VERSION-amd64" "$IMAGE:$VERSION-arm64"
+      - name: Create the pre-release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          TITLE: ${{ needs.check.outputs.title }}
+          PREVIOUS: ${{ needs.check.outputs.previous }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Spark $VERSION" \
-            --generate-notes --notes "Image: \`$IMAGE:$VERSION\`, for Intel/AMD and ARM."
+          gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --title "$TITLE" \
+            --generate-notes --notes-start-tag "$PREVIOUS" \
+            --notes "Candidate, to try with \`task up VERSION=$VERSION\`. Image: \`$IMAGE:$VERSION\`, for Intel/AMD and ARM."
