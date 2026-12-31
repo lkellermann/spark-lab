@@ -127,7 +127,7 @@ No Grafana, use os filtros no topo para escolher o driver ou um executor, o nív
 
 Copie [experiments/_template](experiments/_template) e adicione o experimento à tabela [acima](#resolva-um-experimento). O `task list` o encontra sozinho.
 
-Se você mudar o [Dockerfile](docker/SparkAlpine.Dockerfile) ou um arquivo que ele copia, crie a imagem de novo com `task image-build`.
+Se você mudar o [Dockerfile](docker/Dockerfile) ou um arquivo que ele copia, crie a imagem de novo com `task image-build`.
 
 ## Sobre o projeto
 

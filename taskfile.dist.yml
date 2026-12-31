@@ -80,4 +80,4 @@ tasks:
   image-build:
     desc: Build the Docker images
     cmds:
-      - docker image build ./docker -f docker/SparkAlpine.Dockerfile -t {{.IMAGE}}
+      - docker image build ./docker -t {{.IMAGE}}
