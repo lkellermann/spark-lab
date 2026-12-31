@@ -58,7 +58,8 @@ tasks:
   image-if-missing:
     internal: true
     status:
-      - docker image inspect {{.IMAGE}}
+      # Images from before the monitoring do not have the agent.
+      - docker run --rm --entrypoint test {{.IMAGE}} -f /opt/otel/agent.jar
     cmds:
       - task: image-build
 
