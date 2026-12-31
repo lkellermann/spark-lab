@@ -30,9 +30,9 @@ Measured on the [reference machine](../../README.md#compare-your-numbers). The v
 
 | Step | Shuffle write | Spill (memory) | Spill (disk) | Total task time | Query duration |
 |---|---|---|---|---|---|
-| `problem` | 774 MB | 2896 MB | 1532 MB | 57 s | 8.8 s |
+| `problem` | 774 MB | 2432 MB | 1284 MB | 54 s | 8.5 s |
 | `dropDuplicates(["payment_id"])` | 796 MB | 1424 MB | 1032 MB | 44 s | 7.1 s |
 | `check_duplicates` | 54 MB | 1636 MB | 148 MB | 30 s | 5.2 s |
 | `solution_1_no_distinct` | 0 | 0 | 0 | 9 s | 2.1 s |
 
-The spill of `problem` changes between runs. In three of them, it was 2432, 2548 and 2896 MB in memory, and 1284, 1346 and 1532 MB on disk. The shuffle was always the same.
+The spill of `problem` can change between runs. Most had the values above, but others had 2548 and 2896 MB in memory, and 1346 and 1532 MB on disk. The shuffle was always the same.
