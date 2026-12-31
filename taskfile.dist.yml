@@ -6,31 +6,32 @@ vars:
   # promote.yml adds the final version and the id, which `task up` looks for.
   # It has to name the owner of this repository, so change it if the repository moves.
   PUBLISHED_IMAGE: ghcr.io/lkellermann/spark-lab
-  # Changes with the Dockerfile and the files that it copies from docker/.
-  IMAGE_ID:
-    sh: |
-      cd docker
-      cat Dockerfile $(awk '/^COPY/ { for (i = 2; i < NF; i++) if ($i ~ /^\.\//) print $i }' Dockerfile) | git hash-object --stdin
-  BUILD: docker image build ./docker -t {{.IMAGE}} --label spark-lab.id={{.IMAGE_ID}}
+  # The id of the image goes at the end, see image-if-missing.
+  BUILD: docker image build ./docker -t {{.IMAGE}} --label spark-lab.id=
   LAB: docker compose -f docker/compose.yaml
 
 tasks:
   up:
     desc: "Start the cluster. Usage: task up [WORKERS=2] [MONITORING=false] [VERSION=1.0.0]"
     deps: [volumes]
+    preconditions:
+      - sh: docker info
+        msg: "Docker is not running, or you do not have access to it. Run 'docker info' to see why."
     vars:
       MONITORING: '{{.MONITORING | default "true"}}'
+      # The releases have a v in their names, and the images do not.
+      VERSION: '{{.VERSION | default "" | trimPrefix "v"}}'
       # A published version keeps its own name, so the next `task up` goes back to the image of the files in docker/.
       SPARK_IMAGE: '{{if .VERSION}}{{.PUBLISHED_IMAGE}}:{{.VERSION}}{{else}}{{.IMAGE}}{{end}}'
     cmds:
       - task: '{{if .VERSION}}image-of-version{{else}}image-if-missing{{end}}'
+        vars: { VERSION: '{{.VERSION}}' }
       - chmod 777 ./data ./spark-logs ./executor-logs
       # Without this, the Grafana of an earlier `task up` would keep running.
       - '{{if ne .MONITORING "true"}}{{.LAB}} --profile monitoring rm --stop --force monitoring{{end}}'
       - 'SPARK_IMAGE={{shellQuote .SPARK_IMAGE}} {{.LAB}} up -d --wait'
-      - 'echo "Spark Master:   http://localhost:9090"'
-      - 'echo "History Server: http://localhost:18080"'
-      - '{{if eq .MONITORING "true"}}echo "Grafana:        http://localhost:3000"{{end}}'
+      - task: links
+        vars: { MONITORING: '{{.MONITORING}}' }
     env:
       WORKERS: '{{.WORKERS | default 2}}'
       MONITORING: '{{.MONITORING}}'
@@ -86,9 +87,13 @@ tasks:
     silent: true
     requires:
       vars: [EXP]
+    preconditions:
+      - sh: test -f experiments/{{shellQuote .EXP}}/README.md
+        msg: "No experiment named '{{.EXP}}'. Run 'task list' to see them."
     vars:
       STEPS:
-        sh: cd experiments/{{shellQuote .EXP}} && ls *.py | sed 's/\.py$//' | grep -vx setup
+        # It runs before the check above, so it has to accept a wrong name.
+        sh: cd experiments/{{shellQuote .EXP}} 2> /dev/null && ls *.py | sed 's/\.py$//' | grep -vx setup || true
     cmds:
       - for: { var: STEPS }
         task: run
@@ -176,6 +181,28 @@ tasks:
     cmds:
       - uv run --locked pytest
 
+  # Shows the addresses, and checks that each one opens the right program. On some systems, such as a Mac with Colima,
+  # Docker does not fail when another program already uses the port.
+  links:
+    internal: true
+    silent: true
+    cmds:
+      - |
+        link() { # <name> <address> <page> <text that only this program has in that page>
+          printf '%-16s%s\n' "$1:" "$2"
+          command -v curl > /dev/null || return 0
+          for _ in $(seq 10); do
+            if curl --silent --max-time 2 "$2$3" | grep -q "$4"; then return 0; fi
+            sleep 1
+          done
+          echo "  WARNING: this address does not open the $1. Another program may be using the port."
+          echo "  If so, stop that program, and then run 'task down' and 'task up'."
+        }
+        link "Spark Master" http://localhost:9090 /json/ spark://spark-driver
+        link "History Server" http://localhost:18080 /api/v1/version '"spark"'
+        {{if eq .MONITORING "true"}}link Grafana http://localhost:3000 /api/health '"database"'{{end}}
+        echo "Run 'task list' to see the experiments."
+
   image-of-version:
     internal: true
     silent: true
@@ -186,24 +213,32 @@ tasks:
     cmds:
       - |
         docker pull {{shellQuote .VERSION_IMAGE}} || {
-          echo "Could not download this image. VERSION has to be a release of the lab, such as 1.0.0 or 1.0.0-rc.1."
+          echo "Could not download version "{{shellQuote .VERSION}}". The versions are in https://github.com/{{trimPrefix "ghcr.io/" .PUBLISHED_IMAGE}}/releases"
           exit 1
         }
 
   image-if-missing:
     internal: true
     silent: true
+    vars:
+      # Changes with the Dockerfile and the files that it copies from docker/.
+      # Only the tasks that use it have it, because it needs git.
+      IMAGE_ID: &image-id
+        sh: |
+          cd docker
+          cat Dockerfile $(awk '/^COPY/ { for (i = 2; i < NF; i++) if ($i ~ /^\.\//) print $i }' Dockerfile) | git hash-object --stdin
     status:
       # An image with another id was made of other files.
       - >-
         test "$(docker image inspect --format '{{`{{index .Config.Labels "spark-lab.id"}}`}}' {{.IMAGE}})" = {{.IMAGE_ID}}
     cmds:
       - |
-        if docker pull {{.PUBLISHED_IMAGE}}:{{.IMAGE_ID}}; then
+        echo "Looking for a published image of the files in docker/..."
+        if docker pull {{.PUBLISHED_IMAGE}}:{{.IMAGE_ID}} 2> /dev/null; then
           docker tag {{.PUBLISHED_IMAGE}}:{{.IMAGE_ID}} {{.IMAGE}}
         else
-          echo "There is no published image for the files in docker/, so it is built here."
-          {{.BUILD}}
+          echo "Could not download one, so it is built here. The first time, this downloads about 1.8 GB and takes some minutes."
+          {{.BUILD}}{{.IMAGE_ID}}
         fi
 
   volumes:
@@ -215,11 +250,15 @@ tasks:
 
   image-build:
     desc: Build the Docker image
+    vars:
+      IMAGE_ID: *image-id
     cmds:
-      - '{{.BUILD}}'
+      - '{{.BUILD}}{{.IMAGE_ID}}'
 
   image-id:
     desc: Print the id of the files that the image is made of
     silent: true
+    vars:
+      IMAGE_ID: *image-id
     cmds:
       - echo {{.IMAGE_ID}}
