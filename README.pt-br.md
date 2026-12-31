@@ -23,7 +23,7 @@ task run EXP=spill-sort    # executa o problema, gerando os dados se necessário
 task down                  # para o cluster
 ```
 
-O primeiro `task up` demora mais, porque cria a imagem do Spark e baixa cerca de 1,8 GB.
+O primeiro `task up` demora mais, porque baixa a imagem do Spark, de cerca de 530 MB. Se não houver uma imagem publicada para os arquivos de `docker/`, ele cria uma e baixa cerca de 1,8 GB.
 
 ## Resolva um experimento
 
@@ -143,7 +143,7 @@ No Grafana, use os filtros no topo para escolher o driver ou um executor, o nív
 
 Copie [experiments/_template](experiments/_template) e adicione o experimento à tabela [acima](#resolva-um-experimento). O `task list` o encontra sozinho.
 
-Se você mudar o [Dockerfile](docker/Dockerfile) ou um arquivo que ele copia, crie a imagem de novo com `task image-build`.
+Se você mudar o [Dockerfile](docker/Dockerfile) ou um arquivo que ele copia, o próximo `task up` cria a imagem de novo.
 
 ## Verifique as suas mudanças
 
@@ -156,6 +156,12 @@ Você também precisa do [uv](https://docs.astral.sh/uv/getting-started/installa
 | `task test EXP=<nome>` | Executa todas as etapas de um experimento, para verificar que nenhuma falha |
 
 As verificações cobrem Python, Markdown, scripts shell, o Dockerfile, o Docker Compose e o GitHub Actions. Cada pull request também passa por elas, além de criar a imagem e executar todos os experimentos.
+
+## Publique uma versão
+
+Envie uma tag com a versão do Spark, como `spark4.3.0`. Para outra versão com o mesmo Spark, adicione um número, como `spark4.3.0-2`.
+
+O GitHub então cria e testa a imagem para Intel/AMD e ARM, publica a imagem e cria uma release. A tag precisa estar em um commit da `main`.
 
 ## Sobre o projeto
 

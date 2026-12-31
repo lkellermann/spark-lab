@@ -1,0 +1,130 @@
+# Publishes the image and a GitHub release for each tag with a version of Spark:
+#   git tag spark4.3.0 && git push origin spark4.3.0
+# For another release with the same Spark, add a number: spark4.3.0-2.
+name: release
+
+on:
+  push:
+    tags: ["spark[0-9]*"]
+  # A change to this file only builds and tests the images.
+  pull_request:
+    paths: [.github/workflows/release.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      image: ${{ steps.image.outputs.image }}
+      id: ${{ steps.image.outputs.id }}
+      version: ${{ steps.image.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+        with:
+          version: 3.55.0
+      - name: Get the names of the image
+        id: image
+        run: |
+          {
+            echo "image=$(sed -n 's/^  PUBLISHED_IMAGE: //p' taskfile.dist.yml)"
+            echo "id=$(task image-id)"
+            echo "version=${GITHUB_REF_NAME#spark}"
+          } >> "$GITHUB_OUTPUT"
+      - name: Check the tag
+        if: github.event_name == 'push'
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+          VERSION: ${{ steps.image.outputs.version }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          [ "$IMAGE" = "ghcr.io/$GITHUB_REPOSITORY" ] ||
+            fail "'task up' downloads $IMAGE, but this repository publishes ghcr.io/$GITHUB_REPOSITORY."
+          grep -qxF "ARG SPARK_VERSION=${VERSION%-*}" docker/Dockerfile ||
+            fail "The Dockerfile has another version of Spark."
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main ||
+            fail "This commit is not on main."
+
+  image:
+    needs: check
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+        with:
+          version: 3.55.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: docker
+          load: true
+          tags: spark-lab-base:local
+          labels: |
+            spark-lab.id=${{ needs.check.outputs.id }}
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha
+          no-cache-filters: wolfi # to get its latest security fixes
+      - run: task up MONITORING=false
+      - run: task test EXP=data-layout # the one that needs Spark, Python and Delta Lake
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: github.event_name == 'push'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Publish the image that was tested
+        if: github.event_name == 'push'
+        env:
+          TAG: ${{ needs.check.outputs.image }}:${{ needs.check.outputs.version }}-${{ matrix.arch }}
+        run: |
+          docker tag spark-lab-base:local "$TAG"
+          docker push "$TAG"
+
+  release:
+    if: github.event_name == 'push'
+    needs: [check, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      packages: write
+    env:
+      IMAGE: ${{ needs.check.outputs.image }}
+      ID: ${{ needs.check.outputs.id }}
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Join both images under the version and the id, which `task up` looks for
+        run: |
+          docker buildx imagetools create --tag "$IMAGE:$VERSION" --tag "$IMAGE:$ID" \
+            "$IMAGE:$VERSION-amd64" "$IMAGE:$VERSION-arm64"
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Spark $VERSION" \
+            --generate-notes --notes "Image: \`$IMAGE:$VERSION\`, for Intel/AMD and ARM."
