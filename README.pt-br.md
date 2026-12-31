@@ -1,5 +1,8 @@
 # Spark Lab
 
+[![CI](https://github.com/lkellermann/spark-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lkellermann/spark-lab/actions/workflows/ci.yml)
+[![Scan da imagem](https://github.com/lkellermann/spark-lab/actions/workflows/image-scan.yml/badge.svg?branch=main)](https://github.com/lkellermann/spark-lab/actions/workflows/image-scan.yml)
+
 *[Read in English](README.md)*
 
 Aprenda a encontrar e corrigir problemas de performance no Spark em um pequeno cluster que roda na sua própria máquina.
@@ -157,7 +160,9 @@ Você também precisa do [uv](https://docs.astral.sh/uv/getting-started/installa
 | `task test EXP=<nome>` | Executa todas as etapas de um experimento, para verificar que nenhuma falha |
 | `task release:test` | Testa o script que calcula as [versões](#publique-uma-versão) |
 
-As verificações cobrem Python, Markdown, scripts shell, o Dockerfile, o Docker Compose e o GitHub Actions. Cada pull request também passa por elas, além de criar a imagem e executar todos os experimentos.
+As verificações cobrem Python, Markdown, scripts shell, o Dockerfile, o Docker Compose e o GitHub Actions. Cada pull request também passa por elas, além de criar a imagem, fazer o scan dela e executar todos os experimentos.
+
+O scan procura vulnerabilidades conhecidas e falha se houver uma crítica que já tem correção. Atualize o pacote ou, se a vulnerabilidade não afetar o lab, aceite-a no [.grype.yaml](.grype.yaml), com o motivo. O [SECURITY.md](SECURITY.md), em inglês, explica as regras.
 
 ## Publique uma versão
 
@@ -182,6 +187,7 @@ O número depende do que mudou desde o último lançamento:
 
 - **Para aumentá-lo,** use `BUMP`, como `task release:rc BUMP=major`. Ele nunca diminui o número, e as próximas candidatas o mantêm.
 - **Se um arquivo de `.github/workflows` mudar na `main` depois de uma candidata,** o GitHub não deixa lançá-la. Crie outra candidata.
+- **Se o scan da imagem falhar em uma segunda-feira,** falta uma correção de segurança na imagem publicada. Publique outra versão, mesmo que nada mais tenha mudado.
 
 ## Sobre o projeto
 

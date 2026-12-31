@@ -1,5 +1,8 @@
 # Spark Lab
 
+[![CI](https://github.com/lkellermann/spark-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lkellermann/spark-lab/actions/workflows/ci.yml)
+[![Image scan](https://github.com/lkellermann/spark-lab/actions/workflows/image-scan.yml/badge.svg?branch=main)](https://github.com/lkellermann/spark-lab/actions/workflows/image-scan.yml)
+
 *[Leia em português](README.pt-br.md)*
 
 Learn to find and fix Spark performance problems on a small cluster that runs on your own machine.
@@ -157,7 +160,9 @@ You also need [uv](https://docs.astral.sh/uv/getting-started/installation/), whi
 | `task test EXP=<name>` | Runs every step of an experiment, to check that none fails |
 | `task release:test` | Tests the script that computes the [versions](#publish-a-version) |
 
-The checks cover Python, Markdown, shell scripts, the Dockerfile, Docker Compose and GitHub Actions. Each pull request runs them too, and also builds the image and runs every experiment.
+The checks cover Python, Markdown, shell scripts, the Dockerfile, Docker Compose and GitHub Actions. Each pull request runs them too, and also builds the image, scans it and runs every experiment.
+
+The scan looks for known vulnerabilities, and fails on a critical one that has a fix. Update the package, or, if the vulnerability does not affect the lab, accept it in [.grype.yaml](.grype.yaml) with the reason. [SECURITY.md](SECURITY.md) explains the rules.
 
 ## Publish a version
 
@@ -182,6 +187,7 @@ The number comes from what changed since the last release:
 
 - **To raise it,** use `BUMP`, such as `task release:rc BUMP=major`. It never lowers the number, and the next candidates keep it.
 - **If a file in `.github/workflows` changes on `main` after a candidate,** GitHub does not let it be promoted. Create another candidate.
+- **If the image scan fails on a Monday,** the published image is missing a security fix. Publish another version, even if nothing else changed.
 
 ## About this project
 

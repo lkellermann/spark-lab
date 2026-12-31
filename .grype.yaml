@@ -1,0 +1,20 @@
+# Vulnerabilities of the image that we accept, because they do not affect the lab. ci.yml and release.yml fail on the
+# critical ones that have a fix and are not here. Each one needs a reason, and the exact version: another version of the
+# package has to be looked at again.
+# Fields: https://github.com/anchore/grype#specifying-matches-to-ignore
+ignore:
+  - vulnerability: GHSA-rcjc-c4pj-xxrp
+    reason: >-
+      It is in the LDAP login of Derby. The lab only opens Derby as a local file, for the names of the tables, without
+      any login. Maven Central does not have 10.16.1.2, the version with the fix.
+    package:
+      name: derby
+      version: 10.16.1.1
+
+  - vulnerability: GHSA-c4c3-7fpv-j4q5
+    reason: >-
+      It affects servers that choose a TLS certificate by the name that the client asks for (SNI). The lab does not turn
+      on TLS in Spark. Netty comes with Spark, so a new version of Spark brings the fix.
+    package:
+      name: netty-handler
+      version: 4.2.13.Final

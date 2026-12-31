@@ -1,0 +1,7 @@
+# For image-scan.yml: leaves out what a new build of the same Dockerfile would not change. These are the jars, which
+# come with Spark or have a fixed version, and the Python packages, which have one too. ci.yml looks at them.
+ignore:
+  - package:
+      type: java-archive
+  - package:
+      type: python

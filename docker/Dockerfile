@@ -15,7 +15,8 @@ java.se,jdk.charsets,jdk.crypto.cryptoki,jdk.crypto.ec,jdk.httpserver,jdk.incuba
 jdk.jfr,jdk.localedata,jdk.management,jdk.management.agent,jdk.naming.dns,jdk.net,jdk.nio.mapmode,jdk.security.auth,\
 jdk.security.jgss,jdk.unsupported,jdk.zipfs
 
-ADD https://archive.apache.org/dist/spark/spark-${SPARK_VERSION}/spark-${SPARK_VERSION}-bin-hadoop3.tgz /tmp/spark.tgz
+ADD --checksum=sha256:48f4eb55fe42758b3aff52c027b310479c7afe96205eddff3869cd951fa02505 \
+    https://archive.apache.org/dist/spark/spark-${SPARK_VERSION}/spark-${SPARK_VERSION}-bin-hadoop3.tgz /tmp/spark.tgz
 
 # Without SparkR, the samples and their data, the docs and tests of PySpark, the shuffle service for YARN clusters,
 # and the Scala shell of Spark Connect. The jars of Hive stay, because the spark-sql command needs them.

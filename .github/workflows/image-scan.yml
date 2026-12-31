@@ -1,0 +1,54 @@
+# Scans the image that people download. It does not change after its release, but new vulnerabilities are found and
+# Wolfi fixes them. This only fails if a high or critical one has a fix that a new build would include. That means it is
+# time to publish another version. The README has a badge with the result.
+name: image scan
+
+on:
+  schedule:
+    - cron: "0 7 * * 1" # Mondays
+  workflow_dispatch:
+  # A change to these files, to try them and to update the badge.
+  push:
+    branches: [main]
+    paths: [.github/workflows/image-scan.yml, .github/grype-published.yaml]
+  pull_request:
+    paths: [.github/workflows/image-scan.yml, .github/grype-published.yaml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-scan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find the latest release, or the latest candidate if there is none
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=$(gh release list --exclude-pre-releases --limit 1 --json tagName --jq '.[].tagName')
+          if [ -z "$tag" ]; then
+            tag=$(gh release list --limit 1 --json tagName --jq '.[].tagName')
+          fi
+          echo "Scanning $tag."
+          echo "image=ghcr.io/$GITHUB_REPOSITORY:${tag#v}" >> "$GITHUB_OUTPUT"
+      - id: scan
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: registry:${{ steps.latest.outputs.image }}
+          config: .github/grype-published.yaml
+          severity-cutoff: high
+          only-fixed: true
+          output-format: table
+      - name: Say how to fix it
+        if: failure() && steps.scan.outcome == 'failure'
+        run: echo "::error::If the table above has vulnerabilities, publish another version, starting with 'task release:rc'. Its build gets the fixes."
