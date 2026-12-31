@@ -41,4 +41,10 @@ ADD --chmod=755 --checksum=sha256:da44154cea128257779c8a782b9651fd7c0c6aa177cd38
     /opt/otel/agent.jar
 COPY --chmod=755 ./otel-agent.properties /opt/otel/agent.properties
 
+# Does nothing until spark.plugins names it, also in lab/submit.sh.
+COPY ./plugin/TaskStats.java /tmp/task-stats/
+RUN javac -cp "${SPARK_HOME}/jars/*" -d /tmp/task-stats/classes /tmp/task-stats/TaskStats.java \
+    && jar cf ${SPARK_HOME}/jars/task-stats.jar -C /tmp/task-stats/classes . \
+    && rm -r /tmp/task-stats
+
 ENTRYPOINT [ "./entrypoint.sh" ]

@@ -65,8 +65,8 @@ tasks:
   image-if-missing:
     internal: true
     status:
-      # Images from before the monitoring do not have the agent.
-      - docker run --rm --entrypoint test {{.IMAGE}} -f /opt/otel/agent.jar
+      # Images from before the monitoring do not have this file, nor the Java agent.
+      - docker run --rm --entrypoint test {{.IMAGE}} -f /opt/spark/jars/task-stats.jar
     cmds:
       - task: image-build
 
