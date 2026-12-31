@@ -11,15 +11,13 @@ INCIDENTS = "/opt/spark/data/data-layout/incidents_clustered"
 # COMMAND ----------
 
 # The table remembers its clustering columns, so OPTIMIZE does not need them.
+spark.sparkContext.setJobDescription("Copy the table into the clustered one")
 spark.sql(f"""
     CREATE OR REPLACE TABLE delta.`{INCIDENTS}`
-        (incident_id BIGINT, state STRING, incident_date DATE, report STRING)
     USING DELTA
     CLUSTER BY (state, incident_date)
+    AS SELECT * FROM delta.`{SOURCE}`
 """)
-
-spark.sparkContext.setJobDescription("Copy the table into the clustered one")
-spark.read.format("delta").load(SOURCE).write.format("delta").mode("append").save(INCIDENTS)
 
 # Writing does not cluster the data here. OPTIMIZE does.
 spark.sparkContext.setJobDescription("OPTIMIZE")
