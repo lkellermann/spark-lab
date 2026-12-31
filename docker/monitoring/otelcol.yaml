@@ -1,0 +1,96 @@
+# Added on top of the collector config of the otel-lgtm image.
+receivers:
+  docker_stats:
+    endpoint: unix:///var/run/docker.sock
+    collection_interval: 1s
+    api_version: "1.44"
+    metrics:
+      # Reads several times too high. Use the rate of container.cpu.usage.total instead.
+      container.cpu.utilization:
+        enabled: false
+
+  # Free disk space, as seen from this container. All containers share one disk, so it is the same for every one.
+  host_metrics:
+    collection_interval: 1s
+    scrapers:
+      filesystem:
+        include_virtual_filesystems: true # the root of a container is one
+        include_mount_points:
+          mount_points: [/]
+          match_type: strict
+        metrics:
+          system.filesystem.inodes.usage:
+            enabled: false
+
+  # What the driver and the executors print, while they run. submit.sh explains the folders.
+  file_log:
+    include:
+      - /opt/spark/work/running/*/*/*/driver/std*
+      - /opt/spark/work/running/*/*/*/app/*/std*
+    start_at: end # only matters for files that are already there when this starts
+    include_file_path: true
+    include_file_name: false
+    preserve_leading_whitespaces: true
+    fingerprint_size: 8kb # the logs of two executors can start with the same 1000 bytes, the default
+    resource:
+      service.name: spark-output
+    operators:
+      # Keep a stack trace in one entry.
+      - type: recombine
+        combine_field: body
+        source_identifier: attributes["log.file.path"]
+        is_first_entry: 'body matches "^\\S" and not (body matches "^(Caused by: |Driver stacktrace:|[\\w.$]+(Exception|Error)\\b)")'
+        force_flush_period: 1s
+      # Log4j also writes to stderr, but its lines already come from the Java agent.
+      - type: filter
+        expr: 'body matches "^\\d\\d/\\d\\d/\\d\\d \\d\\d:\\d\\d:\\d\\d [A-Z]+ "'
+      # When Spark stops an executor, the last line of stderr is often the end of an earlier one.
+      - type: filter
+        expr: 'body matches "^(tdown|.* result sent to driver)$"'
+      - type: regex_parser
+        parse_from: attributes["log.file.path"]
+        regex: 'running/(?P<spark_run>[^/]+/[^/]+/[^/]+)/(app/)?(?P<spark_process>[^/]+)/(?P<source>std\w+)$'
+
+processors:
+  # The JVM metrics and logs have the same label. The dashboard uses it to find the container of each one.
+  resource/containers:
+    attributes:
+      - {key: host.name, from_attribute: container.hostname, action: insert}
+
+  attributes/log4j:
+    actions:
+      - {key: source, value: log4j, action: insert}
+
+  transform/output:
+    log_statements:
+      - set(log.attributes["spark_process"], Concat(["executor", log.attributes["spark_process"]], "-")) where log.attributes["spark_process"] != "driver"
+
+  # Spark has many more counters. Their names start with the application and the executor or the driver,
+  # as in app-20261230235145-0002.0.executor.diskBytesSpilled.
+  filter/spark:
+    metrics:
+      metric:
+        - >-
+          instrumentation_scope.name == "io.opentelemetry.dropwizard-metrics-4.0" and not IsMatch(metric.name,
+          "[.]executor[.](diskBytesSpilled|shuffleBytesWritten|shuffleLocalBytesRead|shuffleRemoteBytesRead|threadpool[.]activeTasks)$|[.]driver[.]plugin[.]TaskStats[.]")
+
+  # Prometheus only keeps a fixed list of resource attributes as labels, and these are not on it.
+  transform/spark:
+    metric_statements:
+      - replace_pattern(metric.name, "^app-.+[.]executor[.]", "spark.executor.")
+      - replace_pattern(metric.name, "^app-.+[.]driver[.]plugin[.]TaskStats[.]", "spark.driver.tasks.")
+      - set(datapoint.attributes["run"], resource.attributes["spark.run"]) where resource.attributes["spark.run"] != nil
+      - set(datapoint.attributes["process"], resource.attributes["spark.process"]) where resource.attributes["spark.process"] != nil
+
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp, docker_stats, host_metrics]
+      processors: [resource/containers, filter/spark, transform/spark, batch]
+    logs:
+      receivers: [otlp]
+      processors: [attributes/log4j, batch]
+    logs/output:
+      receivers: [file_log]
+      processors: [transform/output, batch]
+      exporters: [otlp_http/logs]

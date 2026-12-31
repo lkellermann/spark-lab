@@ -2,6 +2,7 @@
 .old/*
 .DS_Store
 spark-logs/*
+executor-logs/*
 data/**
 *_SUCCESS
 cosign.key

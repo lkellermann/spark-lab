@@ -7,6 +7,7 @@ exp=$1
 step=$2
 dir=/opt/spark/experiments/$exp
 ready=/opt/spark/data/$exp/.ready
+work=/opt/spark/work # executor-logs/
 
 if [ ! -f "$dir/$step.py" ]; then
   echo "Not found: experiments/$exp/$step.py" >&2
@@ -31,11 +32,55 @@ submit() {
     done < "$file"
   done
 
-  spark-submit \
-    --name "$exp / $1" \
-    --packages "io.delta:delta-spark_${SCALA_VERSION}:${DELTA_SPARK_VERSION}" \
-    ${args[@]+"${args[@]}"} \
-    /opt/spark/lab/run_step.py "$dir/$1.py"
+  # The application has no id yet, so the driver logs start in a folder of the run.
+  # run_step.py adds a link to the folder of the application, and otelcol.yaml reads both.
+  local run logs
+  run=$exp/$1/$(date +%Y%m%d-%H%M%S)
+  logs=$work/running/$run
+  mkdir -p "$logs/driver"
+
+  # These are the default options so that experiments can still set extraJavaOptions.
+  # Executors start in their own folder of executor-logs, where gc.log ends up.
+  local driver_java="-Xlog:gc*:file=$logs/driver/gc.log:time,uptime,level,tags"
+  local executor_java='-Xlog:gc*:file=gc.log:time,uptime,level,tags'
+  if [ "${MONITORING:-}" = true ]; then
+    local agent
+    agent="-javaagent:/opt/otel/agent.jar -Dotel.javaagent.configuration-file=/opt/otel/agent.properties"
+    # The counters of Spark, for tasks, spill and shuffle. otelcol.yaml picks the ones to keep.
+    agent+=" -Dotel.instrumentation.dropwizard-metrics.enabled=true"
+    args+=(--conf spark.plugins=TaskStats) # adds the numbers of the tasks, see plugin/TaskStats.java
+    driver_java+=" $agent -Dotel.service.name=spark-driver"
+    driver_java+=" -Dotel.resource.attributes=service.instance.id=$run,spark.run=$run,spark.process=driver"
+    executor_java+=" $agent -Dotel.service.name=spark-executor"
+    executor_java+=" -Dotel.resource.attributes=service.instance.id={{APP_ID}}/{{EXECUTOR_ID}}"
+    executor_java+=",spark.run=$run,spark.process=executor-{{EXECUTOR_ID}},spark.app.id={{APP_ID}}"
+  fi
+
+  # Show stdout and stderr, and keep a copy of each. With -i, Ctrl+C does not stop the copies
+  # before the driver has written its last lines.
+  local status=0
+  {
+    RUN_LOGS=$logs spark-submit \
+      --name "$exp / $1" \
+      --conf "spark.driver.defaultJavaOptions=$driver_java" \
+      --conf "spark.executor.defaultJavaOptions=$executor_java" \
+      ${args[@]+"${args[@]}"} \
+      /opt/spark/lab/run_step.py "$dir/$1.py" 2>&1 >&3 | tee -i "$logs/driver/stderr" >&2
+  } 3>&1 | tee -i "$logs/driver/stdout" || status=$?
+
+  # Move them next to the logs of the executors, unless the driver failed before it had an application.
+  if [ -L "$logs/app" ]; then
+    local app
+    app=$(readlink -f "$logs/app")
+    rm "$logs/app"
+    mkdir -p "$app"
+    mv "$logs/driver" "$app/driver"
+  else
+    sleep 1 # it can be so short that the monitoring has not seen the files yet
+    mv "$logs/driver" "$work/not-started-${run//\//-}"
+  fi
+  (cd "$work" && rmdir -p --ignore-fail-on-non-empty "running/$run")
+  return $status
 }
 
 generate_data() {

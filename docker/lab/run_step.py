@@ -24,6 +24,10 @@ spark = SparkSession.builder.getOrCreate()
 spark.sparkContext.setLogLevel("WARN")
 app_id = spark.sparkContext.applicationId
 
+# Lets the monitoring find the logs of the executors, see submit.sh.
+if logs := os.environ.get("RUN_LOGS"):
+    os.symlink(f"/opt/spark/work/{app_id}", f"{logs}/app")
+
 print(f"\n{spark.sparkContext.appName}")
 print(f"  Spark UI while it runs:  http://localhost:9090/proxy/{app_id}/jobs/")
 print(f"  Spark UI afterwards:     http://localhost:18080/history/{app_id}/jobs/\n", flush=True)

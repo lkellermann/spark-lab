@@ -6,21 +6,28 @@ vars:
 
 tasks:
   up:
-    desc: "Start the cluster. Usage: task up [WORKERS=2]"
+    desc: "Start the cluster. Usage: task up [WORKERS=2] [MONITORING=false]"
     deps: [volumes]
+    vars:
+      MONITORING: '{{.MONITORING | default "true"}}'
     cmds:
       - task: image-if-missing
-      - chmod 777 ./data ./spark-logs
+      - chmod 777 ./data ./spark-logs ./executor-logs
+      # Without this, the Grafana of an earlier `task up` would keep running.
+      - '{{if ne .MONITORING "true"}}{{.LAB}} --profile monitoring rm --stop --force monitoring{{end}}'
       - '{{.LAB}} up -d --wait'
       - 'echo "Spark Master:   http://localhost:9090"'
       - 'echo "History Server: http://localhost:18080"'
+      - '{{if eq .MONITORING "true"}}echo "Grafana:        http://localhost:3000"{{end}}'
     env:
       WORKERS: '{{.WORKERS | default 2}}'
+      MONITORING: '{{.MONITORING}}'
+      COMPOSE_PROFILES: '{{if eq .MONITORING "true"}}monitoring{{end}}'
 
   down:
-    desc: Stop the cluster. Data and Spark logs are kept
+    desc: Stop the cluster. Data, logs and metrics are kept
     cmds:
-      - '{{.LAB}} down'
+      - '{{.LAB}} --profile monitoring down'
 
   list:
     desc: List the experiments
@@ -58,7 +65,8 @@ tasks:
   image-if-missing:
     internal: true
     status:
-      - docker image inspect {{.IMAGE}}
+      # Older images do not have the Delta jars, nor what the monitoring needs.
+      - docker run --rm --entrypoint sh {{.IMAGE}} -c 'ls /opt/spark/jars/delta-spark_*.jar'
     cmds:
       - task: image-build
 
@@ -67,6 +75,7 @@ tasks:
     cmds:
       - mkdir -p ./data
       - mkdir -p ./spark-logs
+      - mkdir -p ./executor-logs
 
   image-build:
     desc: Build the Docker images

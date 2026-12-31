@@ -9,7 +9,7 @@ x-spark: &spark
     - ../experiments:/opt/spark/experiments:ro
     - ../data:/opt/spark/data
     - ../spark-logs:/opt/spark/spark-events
-    - ivy-cache:/root/.ivy2 # keeps the Delta jars between restarts
+    - ../executor-logs:/opt/spark/work # stdout, stderr and gc.log of the driver and the executors
 
 services:
   # Runs the Spark standalone master and the driver of every application:
@@ -23,6 +23,7 @@ services:
     entrypoint: ["start-master.sh"]
     environment:
       SPARK_MASTER_HOST: spark-driver
+      MONITORING: ${MONITORING:-false} # read by submit.sh
     ports:
       - "127.0.0.1:9090:8080"
     healthcheck:
@@ -56,5 +57,33 @@ services:
       timeout: 5s
       retries: 30
 
+  # Grafana, Prometheus, Loki and an OpenTelemetry collector in one container.
+  # `task up MONITORING=false` leaves it out.
+  monitoring:
+    image: grafana/otel-lgtm:0.44.0
+    profiles: [monitoring]
+    environment:
+      OTELCOL_EXTRA_ARGS: --config=file:/etc/spark-lab/otelcol.yaml
+      # Keep a year instead of 15 days (Loki has no limit), and end the lines of a run
+      # 3 seconds after its last value instead of 5 minutes.
+      PROMETHEUS_EXTRA_ARGS: >-
+        --storage.tsdb.retention.time=1y
+        --storage.tsdb.retention.size=2GB
+        --query.lookback-delta=3s
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/spark-lab/dashboards/spark-lab.json
+    volumes:
+      - ./monitoring:/etc/spark-lab:ro
+      - ./monitoring/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/spark-lab.yaml:ro
+      - monitoring-data:/data # keeps the history between restarts
+      - ../executor-logs:/opt/spark/work:ro # for stdout and stderr
+      # For the metrics of the containers. It gives this one control over Docker.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
 volumes:
-  ivy-cache:
+  monitoring-data:
