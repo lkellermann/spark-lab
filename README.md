@@ -174,6 +174,16 @@ The scan looks for known vulnerabilities, and fails on a critical one that has a
 
 The git hook runs the scan too, but only if you change `.grype.yaml` or what the image is made of: the Dockerfile, `pom.xml` or `requirements.txt`. It needs Docker and [Grype](https://github.com/anchore/grype#installation), whose database takes about 4 GB. To commit without it, use `SKIP=grype git commit`.
 
+## Contribute
+
+- **To report a problem or suggest an idea,** open an [issue](https://github.com/lkellermann/spark-lab/issues).
+- **To report a vulnerability,** follow [SECURITY.md](SECURITY.md). Do not open a public issue for it.
+- **To propose a change,** fork the repository and open a pull request to `main`. See how to [add an experiment](#add-an-experiment) and how to [check your changes](#check-your-changes).
+
+The pull request needs a green `passed` check, which includes the linters, the image scan and every experiment. It also has to be up to date with `main`.
+
+Use [conventional commits](https://www.conventionalcommits.org/en/v1.0.0/). The first line, such as `docs: add the Apache-2.0 license.`, ends with a period and has up to 100 characters.
+
 ## Update the dependencies
 
 Every week, [Dependabot](.github/dependabot.yml) opens pull requests with the new versions, and the CI runs every experiment with them. It only reads some files, so a link in the Dockerfile would be left out. Add a jar to [pom.xml](docker/pom.xml), and a Python package to [requirements.txt](docker/requirements.txt).
