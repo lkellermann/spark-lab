@@ -122,4 +122,4 @@ To update the dependencies or publish a version, see [docs/maintaining.md](docs/
 
 ## License
 
-[Apache License 2.0](LICENSE). The image also has Spark, Delta Lake and other software, each with its own license.
+Copyright 2024-2026 Leandro Kellermann de Oliveira. Licensed under the [Apache License 2.0](LICENSE). The image also has Spark, Delta Lake and other software, each with its own license.
