@@ -10,7 +10,7 @@ tasks:
     deps: [volumes]
     cmds:
       - task: image-if-missing
-      - chmod 777 ./data ./spark-logs
+      - chmod 777 ./data ./spark-logs ./executor-logs
       - '{{.LAB}} up -d --wait'
       - 'echo "Spark Master:   http://localhost:9090"'
       - 'echo "History Server: http://localhost:18080"'
@@ -67,6 +67,7 @@ tasks:
     cmds:
       - mkdir -p ./data
       - mkdir -p ./spark-logs
+      - mkdir -p ./executor-logs
 
   image-build:
     desc: Build the Docker images

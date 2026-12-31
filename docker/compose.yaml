@@ -9,6 +9,7 @@ x-spark: &spark
     - ../experiments:/opt/spark/experiments:ro
     - ../data:/opt/spark/data
     - ../spark-logs:/opt/spark/spark-events
+    - ../executor-logs:/opt/spark/work # stdout, stderr and gc.log of the driver and the executors
     - ivy-cache:/root/.ivy2 # keeps the Delta jars between restarts
 
 services:
