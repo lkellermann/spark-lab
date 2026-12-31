@@ -111,6 +111,12 @@ tasks:
     cmds:
       - uv run --locked pre-commit run --all-files --show-diff-on-failure
 
+  deps:
+    desc: List what the lab depends on, and which ones Dependabot does not update
+    silent: true
+    cmds:
+      - uv run --locked python scripts/dependencies.py
+
   scan:
     desc: Look for critical vulnerabilities in the image, as the CI does. It builds the image if its files changed
     silent: true
@@ -177,7 +183,7 @@ tasks:
         gh run watch "${url##*/}" --exit-status
 
   release:test:
-    desc: Test the script that computes the versions, as the CI does
+    desc: Test the scripts that compute the versions and list the dependencies, as the CI does
     cmds:
       - uv run --locked pytest
 
