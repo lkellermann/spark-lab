@@ -2,8 +2,9 @@ version: '3'
 
 vars:
   IMAGE: spark-lab-base:local
-  # Where .github/workflows/release.yml publishes the image, with its id as one of the tags
-  PUBLISHED_IMAGE: ghcr.io/leandroasaservice/spark-lab
+  # Where .github/workflows/release.yml publishes the image, with its id as one of the tags.
+  # It has to name the owner of this repository, so change it if the repository moves.
+  PUBLISHED_IMAGE: ghcr.io/lkellermann/spark-lab
   # Changes with the Dockerfile and the files that it copies from docker/.
   IMAGE_ID:
     sh: |
