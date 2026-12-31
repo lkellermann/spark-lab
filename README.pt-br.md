@@ -43,8 +43,9 @@ Cada execução mostra os links da Spark UI. Comece pelo `README.md` do experime
 | `task run EXP=<nome> STEP=<arquivo sem .py>` | Executa outra etapa, como uma solução |
 | `task run EXP=<nome> HOLD=true` | Mantém a aplicação ativa até você pressionar Enter |
 | `task up WORKERS=3` | Inicia o cluster com mais workers |
+| `task up MONITORING=false` | Inicia o cluster sem o Grafana, veja [abaixo](#como-monitorar-cpu-memória-e-a-jvm) |
 | `task clean EXP=<nome>` | Apaga os dados de um experimento |
-| `task down` | Para o cluster e mantém os dados e os logs |
+| `task down` | Para o cluster e mantém os dados, os logs e as métricas |
 
 O cluster padrão tem 2 workers com 4 cores e 4 GB cada. O Docker precisa de cerca de 8 CPUs e 14 GB de memória.
 
@@ -77,6 +78,38 @@ Para monitorar a execução da sua aplicação, basta acessar o `Spark Master UI
 Para avaliar aplicações cuja execução já fora finalizada, basta acessar o  `Spark History Server UI` pelo seu navegador preferido a partir do endereço `localhost:18080`.
 
 ![Spark History Server UI](images/spark-history.png "Spark History Server UI")
+
+----
+
+## Como monitorar CPU, memória e a JVM?
+
+O `task up` também inicia o Grafana, em <http://localhost:3000>. O dashboard Spark Lab mostra a CPU, a memória, as escritas em disco e a rede de cada container, o heap e os garbage collections do driver e dos executors, e os logs deles. Também mostra o spill e o shuffle de cada execução, e o espaço livre em disco. Clique em uma execução na tabela para ver só o período dela. Para ver só alguns containers, escolha-os em `Container`, no topo. Os gráficos e os logs do driver e dos executors acompanham a escolha, e a tabela de execuções não muda. Cada container tem a mesma cor em todos os gráficos, e um executor tem a cor do worker dele.
+
+- O spill e o shuffle vêm do Spark, com os mesmos valores da Spark UI. O Spark só conta uma task quando ela termina, então eles sobem em degraus.
+- Para ver os arquivos de spill e shuffle crescerem enquanto as tasks rodam, olhe o espaço livre em disco. Todos os containers usam o mesmo disco, então há uma linha só para todos.
+- Use as escritas em disco para ver quando o disco está ocupado, não para medir o spill. O Linux grava os arquivos algum tempo depois do Spark, e nunca grava os que são apagados antes disso.
+- As métricas são mantidas por um ano, ou até ocuparem 2 GB. Os logs não têm limite. Ambos continuam lá depois do `task down`. Para apagá-los, execute `docker volume rm spark-lab_monitoring-data` com o cluster parado.
+- O monitoramento acrescenta cerca de 2 segundos a cada execução e usa cerca de 600 MB de memória. Só compare os tempos de execuções em que ele estava ligado nas duas, ou desligado nas duas.
+- O primeiro `task up` baixa a imagem dele, que tem cerca de 1 GB.
+- O container de monitoramento pode controlar o Docker pelo socket, que ele usa para ler as métricas dos containers.
+
+Para usar o cluster sem ele, execute `task up MONITORING=false`. O histórico é mantido, mas não terá as execuções feitas nesse período.
+
+----
+
+## Onde estão os logs do driver e dos executors?
+
+Em `executor-logs/<aplicação>`, com ou sem o monitoramento. A pasta `driver` tem os logs do driver, e as pastas `0`, `1` e assim por diante têm os de cada executor:
+
+| Arquivo | O que tem |
+| --- | --- |
+| `stdout` | No driver, tudo o que o código Python imprime, inclusive os erros dele |
+| `stderr` | Os logs do Spark, escritos pelo Log4j. Nos executors, também o que o código Python imprime dentro de uma task |
+| `gc.log` | O log de garbage collection da JVM |
+
+Os logs do driver ficam em `executor-logs/running` até a execução terminar. Se o driver falhar antes de ter uma aplicação, eles vão para `executor-logs/not-started-<execução>`. Nada apaga os logs, nem o `task down`.
+
+Com o monitoramento ligado, o `stdout` e o `stderr` também aparecem no fim do dashboard. Use os filtros no topo para escolher entre `stdout`, `stderr` e `log4j`, o driver ou um executor, o nível do Log4j, ou um texto. Lá, o `stderr` não repete as linhas do Log4j.
 
 ----
 

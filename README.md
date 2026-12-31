@@ -37,8 +37,9 @@ Every run prints its Spark UI links. Start with the `README.md` of the experimen
 | `task run EXP=<name> STEP=<file without .py>` | Runs another step, such as a solution |
 | `task run EXP=<name> HOLD=true` | Keeps the application alive until you press Enter |
 | `task up WORKERS=3` | Starts the cluster with more workers |
+| `task up MONITORING=false` | Starts the cluster without Grafana, see [below](#how-to-monitor-cpu-memory-and-the-jvm) |
 | `task clean EXP=<name>` | Deletes the data of an experiment |
-| `task down` | Stops the cluster, keeping data and logs |
+| `task down` | Stops the cluster, keeping data, logs and metrics |
 
 The default cluster has 2 workers with 4 cores and 4 GB each. Docker needs about 8 CPUs and 14 GB of memory for it.
 
@@ -67,6 +68,34 @@ To monitor the application execution, the developer can access the `Spark Master
 To access the Spark UI for previously executed application, just access the `Spark History Server UI`at `localhost:18080`.
 
 ![Spark History Server UI](images/spark-history.png "Spark History Server UI")
+
+## How to monitor CPU, memory and the JVM?
+
+`task up` also starts Grafana, at <http://localhost:3000>. The Spark Lab dashboard has the CPU, memory, disk writes and network of every container, the heap and garbage collections of the driver and the executors, and their logs. It also has the spill and shuffle of each run, and the free disk space. Click a run in the table to zoom in on it. To see only some of the containers, choose them in `Container` at the top. The charts and logs of the driver and the executors follow it, and the table of runs does not change. Each container has the same colour in every chart, and an executor has the colour of its worker.
+
+- Spill and shuffle come from Spark, with the same values as the Spark UI. Spark only counts a task when it ends, so they go up in steps.
+- To see spill and shuffle files grow while the tasks run, look at the free disk space. All containers share one disk, so there is one line for all of them.
+- Use the disk writes to see when the disk is busy, not to measure spill. Linux writes files some time after Spark does, and never writes the ones deleted before that.
+- Metrics are kept for a year, or until they use 2 GB. Logs have no limit. Both survive `task down`. To delete them, run `docker volume rm spark-lab_monitoring-data` with the cluster stopped.
+- It adds about 2 seconds to each run and uses about 600 MB of memory. Only compare the times of runs that both had it on, or both had it off.
+- The first `task up` downloads its image, which is about 1 GB.
+- The monitoring container can control Docker through its socket, which it needs to read the metrics of the containers.
+
+To run without it, use `task up MONITORING=false`. The history is kept, but it will not have the runs you make in the meantime.
+
+## Where are the driver and executor logs?
+
+In `executor-logs/<application>`, with or without the monitoring. `driver` has the logs of the driver, and `0`, `1` and so on have the ones of each executor:
+
+| File | What it has |
+| --- | --- |
+| `stdout` | On the driver, everything the Python code prints, including its errors |
+| `stderr` | The Spark logs, written by Log4j. On the executors, also what Python code prints inside a task |
+| `gc.log` | The garbage collection log of the JVM |
+
+The driver logs are in `executor-logs/running` until the run ends. If the driver fails before it has an application, they go to `executor-logs/not-started-<run>`. Nothing deletes the logs, not even `task down`.
+
+With the monitoring on, `stdout` and `stderr` are also at the bottom of the dashboard. Use the filters at the top to choose between `stdout`, `stderr` and `log4j`, the driver or an executor, the Log4j level, or a text. There, `stderr` does not repeat the Log4j lines.
 
 ## References
 
