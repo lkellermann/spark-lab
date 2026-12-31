@@ -98,43 +98,6 @@
         }
       },
       {
-        "name": "source",
-        "label": "Logs",
-        "type": "custom",
-        "query": "All : .*, stdout : stdout, stderr : stderr, stdout and stderr : stdout|stderr, log4j : log4j|",
-        "current": {
-          "text": "All",
-          "value": ".*"
-        },
-        "options": [
-          {
-            "text": "All",
-            "value": ".*",
-            "selected": true
-          },
-          {
-            "text": "stdout",
-            "value": "stdout",
-            "selected": false
-          },
-          {
-            "text": "stderr",
-            "value": "stderr",
-            "selected": false
-          },
-          {
-            "text": "stdout and stderr",
-            "value": "stdout|stderr",
-            "selected": false
-          },
-          {
-            "text": "log4j",
-            "value": "log4j|",
-            "selected": false
-          }
-        ]
-      },
-      {
         "name": "process",
         "label": "From",
         "type": "query",
@@ -3675,10 +3638,10 @@
       }
     },
     {
-      "id": 6,
+      "id": 20,
       "type": "logs",
-      "title": "Driver and executor logs",
-      "description": "Filter them with the fields at the top. The level only applies to log4j. When several runs are selected, Container can let through stdout and stderr of an executor that ran in another container in one of them. To avoid that, select one run. Every executor ends with RECEIVED SIGNAL TERM. That is how Spark stops them, not a problem. The Log4j and native-hadoop warnings are also in every run.",
+      "title": "stdout",
+      "description": "What the Python code prints on the driver, including its errors. When several runs are selected, Container can let through an executor that ran in another container in one of them. To avoid that, select one run. The download button on the right saves the lines that pass the filters, up to the last 5000.",
       "datasource": {
         "type": "loki",
         "uid": "loki"
@@ -3686,6 +3649,80 @@
       "gridPos": {
         "x": 0,
         "y": 71,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "maxLines": 5000,
+          "expr": "{service_name=\"spark-output\"} | spark_run=~\"$run\" | spark_process=~\"none|$process\" | source=\"stdout\" | line_format \"{{.spark_process}}  {{__line__}}\" |~ `(?i)$search` | keep detected_level"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLevel": false,
+        "sortOrder": "Ascending",
+        "wrapLogMessage": true,
+        "enableLogDetails": true,
+        "dedupStrategy": "none",
+        "showControls": true,
+        "allowDownload": true
+      }
+    },
+    {
+      "id": 21,
+      "type": "logs",
+      "title": "stderr",
+      "description": "What else the driver and the executors print, such as Python output inside a task. The Log4j lines are left out, because they have their own panel. When several runs are selected, Container can let through an executor that ran in another container in one of them. To avoid that, select one run. The download button on the right saves the lines that pass the filters, up to the last 5000.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 79,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "maxLines": 5000,
+          "expr": "{service_name=\"spark-output\"} | spark_run=~\"$run\" | spark_process=~\"none|$process\" | source=\"stderr\" | line_format \"{{.spark_process}}  {{__line__}}\" |~ `(?i)$search` | keep detected_level"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLevel": false,
+        "sortOrder": "Ascending",
+        "wrapLogMessage": true,
+        "enableLogDetails": true,
+        "dedupStrategy": "none",
+        "showControls": true,
+        "allowDownload": true
+      }
+    },
+    {
+      "id": 6,
+      "type": "logs",
+      "title": "log4j",
+      "description": "The logs of Spark. Choose how much to see with Log4j level at the top. Every executor ends with RECEIVED SIGNAL TERM. That is how Spark stops them, not a problem. The Log4j and native-hadoop warnings are also in every run. The download button on the right saves the lines that pass the filters, up to the last 5000.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 87,
         "w": 24,
         "h": 12
       },
@@ -3696,15 +3733,19 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{service_name=~\"spark-driver|spark-executor|spark-output\"} | scope_name!=\"TaskStats\" | spark_run=~\"$run\" | spark_process=~\"none|$process\" | source=~\"$source\" | source=~\"stdout|stderr\" or (host_name=~\"$host\" and detected_level=~\"$level\") | line_format \"{{.spark_process}}  {{if hasPrefix \\\"std\\\" .source}}{{.source}}{{else}}{{.scope_name}}{{end}}: {{__line__}}{{if .exception_stacktrace}}\\n{{.exception_stacktrace}}{{end}}\" |~ `(?i)$search` | keep detected_level"
+          "maxLines": 5000,
+          "expr": "{service_name=~\"spark-driver|spark-executor\"} | spark_run=~\"$run\" | spark_process=~\"none|$process\" | host_name=~\"$host\" | scope_name!=\"TaskStats\" | detected_level=~\"$level\" | line_format \"{{.spark_process}}  {{.scope_name}}: {{__line__}}{{if .exception_stacktrace}}\\n{{.exception_stacktrace}}{{end}}\" |~ `(?i)$search` | keep detected_level"
         }
       ],
       "options": {
         "showTime": true,
+        "showLevel": true,
         "sortOrder": "Ascending",
         "wrapLogMessage": true,
         "enableLogDetails": true,
-        "dedupStrategy": "none"
+        "dedupStrategy": "none",
+        "showControls": true,
+        "allowDownload": true
       }
     }
   ]
