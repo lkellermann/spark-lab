@@ -6,11 +6,15 @@ description = "Learn to find and fix Spark performance problems on a small local
 requires-python = ">=3.13" # as in docker/Dockerfile
 
 [dependency-groups]
-# Only pre-commit: it installs the linters itself, with the versions in .pre-commit-config.yaml.
-dev = ["pre-commit>=4.7"]
+# pre-commit installs the linters itself, with the versions in .pre-commit-config.yaml. pytest is for tests/.
+dev = ["pre-commit>=4.7", "pytest>=9"]
 
 [tool.uv]
 package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["scripts"]
 
 [tool.ruff]
 line-length = 100
@@ -33,3 +37,6 @@ ignore = [
     "S608",    # the SQL is built from constants of the same file
     "SIM905",  # "AL AK AZ".split() is easier to read than 50 strings
 ]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S603", "S607"] # pytest checks with assert, and the tests run git and the script

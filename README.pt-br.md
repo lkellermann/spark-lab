@@ -59,6 +59,7 @@ Depois:
 | `task up` | Inicia o cluster, com 2 workers de 4 cores e 4 GB cada |
 | `task up WORKERS=3` | Inicia o cluster com mais workers |
 | `task up MONITORING=false` | Inicia o cluster sem o [Grafana](#monitore-com-o-grafana) |
+| `task up VERSION=1.0.0` | Inicia o cluster com a imagem de uma [versão publicada](../../releases), só desta vez |
 | `task down` | Para o cluster e mantém os dados, os logs e as métricas |
 
 ### Use SQL
@@ -154,14 +155,33 @@ Você também precisa do [uv](https://docs.astral.sh/uv/getting-started/installa
 | `task setup` | Instala um git hook que verifica os arquivos de cada commit |
 | `task lint` | Verifica todos os arquivos e corrige o que consegue |
 | `task test EXP=<nome>` | Executa todas as etapas de um experimento, para verificar que nenhuma falha |
+| `task release:test` | Testa o script que calcula as [versões](#publique-uma-versão) |
 
 As verificações cobrem Python, Markdown, scripts shell, o Dockerfile, o Docker Compose e o GitHub Actions. Cada pull request também passa por elas, além de criar a imagem e executar todos os experimentos.
 
 ## Publique uma versão
 
-Envie uma tag com a versão do Spark, como `spark4.3.0`. Para outra versão com o mesmo Spark, adicione um número, como `spark4.3.0-2`.
+O lab tem as suas próprias versões, como `v1.1.0`. As tags do git são a única fonte delas, então não há nenhum arquivo para mudar. Cada versão começa como uma candidata, para testar antes do lançamento. Você precisa do uv e do [GitHub CLI](https://cli.github.com/).
 
-O GitHub então cria e testa a imagem para Intel/AMD e ARM, publica a imagem e cria uma release. A tag precisa estar em um commit da `main`.
+```sh
+task release:rc               # publica uma candidata, como v1.1.0-rc.1
+task up VERSION=1.1.0-rc.1    # testa a candidata
+task release:promote          # lança a última candidata, como v1.1.0
+```
+
+- **`task release:rc`** cria a tag no seu commit atual, que precisa estar na `main` no GitHub. O GitHub então cria e testa a imagem para Intel/AMD e ARM, publica a imagem e cria uma pre-release. Sem `VERSION`, o `task up` nunca baixa uma candidata.
+- **`task release:promote`** lança a mesma imagem, sem criá-la de novo. A partir daí, o `task up` a baixa. Para lançar outra candidata, use `RC_TAG=v1.1.0-rc.1`.
+
+O número depende do que mudou desde o último lançamento:
+
+| Mudança | Próxima versão |
+|---|---|
+| Um commit com `!`, como `feat!: ...` | Major, `v2.0.0` |
+| Um commit `feat`, ou outra versão do Spark ou do Delta Lake | Minor, `v1.1.0` |
+| Qualquer outra coisa | Patch, `v1.0.1` |
+
+- **Para aumentá-lo,** use `BUMP`, como `task release:rc BUMP=major`. Ele nunca diminui o número, e as próximas candidatas o mantêm.
+- **Se um arquivo de `.github/workflows` mudar na `main` depois de uma candidata,** o GitHub não deixa lançá-la. Crie outra candidata.
 
 ## Sobre o projeto
 
