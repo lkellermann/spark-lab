@@ -71,8 +71,10 @@ To access the Spark UI for previously executed application, just access the `Spa
 
 ## How to monitor CPU, memory and the JVM?
 
-`task up` also starts Grafana, at <http://localhost:3000>. The Spark Lab dashboard has the CPU, memory, disk writes and network of every container, the heap and garbage collections of the driver and the executors, and their logs. It also has the spill and shuffle of each run, and the free disk space. Click a run in the table to zoom in on it. To see only some of the containers, choose them in `Container` at the top. The charts and logs of the driver and the executors follow it, and the table of runs does not change. Each container has the same colour in every chart, and an executor has the colour of its worker.
+`task up` also starts Grafana, at <http://localhost:3000>. The Spark Lab dashboard has the CPU, memory, disk writes and network of every container, the heap and garbage collections of the driver and the executors, and their logs. It also has the running, succeeded and failed tasks of each run, the time and size of every task, the spill and shuffle, and the free disk space. Click a run in the table to zoom in on it. To see only some of the containers, choose them in `Container` at the top. The charts and logs of the driver and the executors follow it. The table of runs and the finished tasks do not change. Each container has the same colour in every chart, and an executor has the colour of its worker.
 
+- A run can succeed with failed tasks, because Spark tries each task up to 4 times. Tasks that Spark stops itself, for example because their stage failed, are not counted as succeeded or failed.
+- To find skewed data, look for dots far above the others in `Task time` and `Task size`, or for a stage with a max far above its 75th percentile in the table next to the runs. The size of a task is what it read, from files or the cache and from the shuffle.
 - Spill and shuffle come from Spark, with the same values as the Spark UI. Spark only counts a task when it ends, so they go up in steps.
 - To see spill and shuffle files grow while the tasks run, look at the free disk space. All containers share one disk, so there is one line for all of them.
 - Use the disk writes to see when the disk is busy, not to measure spill. Linux writes files some time after Spark does, and never writes the ones deleted before that.
@@ -95,7 +97,7 @@ In `executor-logs/<application>`, with or without the monitoring. `driver` has t
 
 The driver logs are in `executor-logs/running` until the run ends. If the driver fails before it has an application, they go to `executor-logs/not-started-<run>`. Nothing deletes the logs, not even `task down`.
 
-With the monitoring on, `stdout` and `stderr` are also at the bottom of the dashboard. Use the filters at the top to choose between `stdout`, `stderr` and `log4j`, the driver or an executor, the Log4j level, or a text. There, `stderr` does not repeat the Log4j lines.
+With the monitoring on, `stdout`, `stderr` and `log4j` also have a panel each at the bottom of the dashboard. There, `stderr` does not repeat the Log4j lines. Use the filters at the top to choose the driver or an executor, the Log4j level, or a text. The download button on the right of each panel saves the lines that pass the filters as text, JSON or CSV, up to the last 5000. For the complete logs, use the files above.
 
 ## References
 

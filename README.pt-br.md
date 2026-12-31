@@ -83,8 +83,10 @@ Para avaliar aplicações cuja execução já fora finalizada, basta acessar o  
 
 ## Como monitorar CPU, memória e a JVM?
 
-O `task up` também inicia o Grafana, em <http://localhost:3000>. O dashboard Spark Lab mostra a CPU, a memória, as escritas em disco e a rede de cada container, o heap e os garbage collections do driver e dos executors, e os logs deles. Também mostra o spill e o shuffle de cada execução, e o espaço livre em disco. Clique em uma execução na tabela para ver só o período dela. Para ver só alguns containers, escolha-os em `Container`, no topo. Os gráficos e os logs do driver e dos executors acompanham a escolha, e a tabela de execuções não muda. Cada container tem a mesma cor em todos os gráficos, e um executor tem a cor do worker dele.
+O `task up` também inicia o Grafana, em <http://localhost:3000>. O dashboard Spark Lab mostra a CPU, a memória, as escritas em disco e a rede de cada container, o heap e os garbage collections do driver e dos executors, e os logs deles. Também mostra as tasks em andamento, concluídas com sucesso e com falha de cada execução, o tempo e o tamanho de cada task, o spill e o shuffle, e o espaço livre em disco. Clique em uma execução na tabela para ver só o período dela. Para ver só alguns containers, escolha-os em `Container`, no topo. Os gráficos e os logs do driver e dos executors acompanham a escolha. A tabela de execuções e as tasks finalizadas não mudam. Cada container tem a mesma cor em todos os gráficos, e um executor tem a cor do worker dele.
 
+- Uma execução pode terminar com sucesso mesmo com tasks com falha, porque o Spark tenta cada task até 4 vezes. As tasks que o próprio Spark interrompe, por exemplo porque o stage delas falhou, não contam como sucesso nem como falha.
+- Para encontrar dados desbalanceados (skew), procure pontos muito acima dos outros em `Task time` e `Task size`, ou um stage com o máximo muito acima do percentil 75 na tabela ao lado das execuções. O tamanho de uma task é o que ela leu, de arquivos ou do cache e do shuffle.
 - O spill e o shuffle vêm do Spark, com os mesmos valores da Spark UI. O Spark só conta uma task quando ela termina, então eles sobem em degraus.
 - Para ver os arquivos de spill e shuffle crescerem enquanto as tasks rodam, olhe o espaço livre em disco. Todos os containers usam o mesmo disco, então há uma linha só para todos.
 - Use as escritas em disco para ver quando o disco está ocupado, não para medir o spill. O Linux grava os arquivos algum tempo depois do Spark, e nunca grava os que são apagados antes disso.
@@ -109,7 +111,7 @@ Em `executor-logs/<aplicação>`, com ou sem o monitoramento. A pasta `driver` t
 
 Os logs do driver ficam em `executor-logs/running` até a execução terminar. Se o driver falhar antes de ter uma aplicação, eles vão para `executor-logs/not-started-<execução>`. Nada apaga os logs, nem o `task down`.
 
-Com o monitoramento ligado, o `stdout` e o `stderr` também aparecem no fim do dashboard. Use os filtros no topo para escolher entre `stdout`, `stderr` e `log4j`, o driver ou um executor, o nível do Log4j, ou um texto. Lá, o `stderr` não repete as linhas do Log4j.
+Com o monitoramento ligado, o `stdout`, o `stderr` e o `log4j` também têm um painel cada no fim do dashboard. Lá, o `stderr` não repete as linhas do Log4j. Use os filtros no topo para escolher o driver ou um executor, o nível do Log4j, ou um texto. O botão de download à direita de cada painel salva as linhas que passam pelos filtros em texto, JSON ou CSV, até as últimas 5000. Para os logs completos, use os arquivos acima.
 
 ----
 
