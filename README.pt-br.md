@@ -16,22 +16,25 @@ Este repositório trata da análise de aplicações Spark. Ele **não** é um pr
 
 Você precisa de:
 
-- [Git](https://git-scm.com/downloads)
+- [Git](https://git-scm.com/downloads), que o `task up` usa mesmo se você não clonar o repositório
 - [Docker Engine](https://docs.docker.com/engine/install/) e [Docker Compose](https://docs.docker.com/compose/), com cerca de 8 CPUs e 14 GB de memória para o Docker. No Mac, use o [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) ou o [Colima](https://github.com/abiosoft/colima), e configure neles as CPUs e a memória
 - Cerca de 15 GB livres em disco: 5 GB para as imagens e até 7 GB para os dados de todos os experimentos
 - [Task](https://taskfile.dev/), um executor de tarefas (alternativa ao Make)
 - De preferência, um sistema GNU/Linux ou outro do tipo Unix. Em outros sistemas, podem ser necessárias adaptações
 
+Baixe o **Source code (zip)** da [última release](../../releases/latest), descompacte-o e abra um terminal na pasta dele:
+
 ```sh
-git clone https://github.com/lkellermann/spark-lab.git
-cd spark-lab
 task up                    # inicia o cluster
 task list                  # lista os experimentos
 task run EXP=spill-sort    # executa o problema, gerando os dados se necessário
 task down                  # para o cluster
 ```
 
-O primeiro `task up` demora mais, porque baixa a imagem do Spark, de cerca de 530 MB, e a do [Grafana](docs/monitoring.pt-br.md), de cerca de 1 GB. Se não houver uma imagem publicada para os arquivos de `docker/`, ele cria uma e baixa cerca de 1,8 GB.
+O primeiro `task up` demora mais, porque baixa a imagem do Spark, de cerca de 530 MB, e a do [Grafana](docs/monitoring.pt-br.md), de cerca de 1 GB. Se você mudar os arquivos de `docker/`, o próximo cria a imagem e baixa cerca de 1,8 GB.
+
+- **Para atualizar,** baixe a nova release em outra pasta. Cada pasta tem os seus próprios dados e logs, então apague a antiga quando não precisar mais dela.
+- **Para mudar o próprio lab,** clone o repositório. Veja o [CONTRIBUTING.pt-br.md](CONTRIBUTING.pt-br.md#proponha-uma-mudança).
 
 ## Resolva um experimento
 

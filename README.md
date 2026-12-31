@@ -16,22 +16,25 @@ This repository is about analyzing Spark applications. It is **not** a data anal
 
 You need:
 
-- [Git](https://git-scm.com/downloads)
+- [Git](https://git-scm.com/downloads), which `task up` uses even if you do not clone the repository
 - [Docker Engine](https://docs.docker.com/engine/install/) and [Docker Compose](https://docs.docker.com/compose/), with about 8 CPUs and 14 GB of memory for Docker. On a Mac, use [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) or [Colima](https://github.com/abiosoft/colima), and set the CPUs and the memory there
 - About 15 GB of free disk space: 5 GB for the images, and up to 7 GB for the data of all the experiments
 - [Task](https://taskfile.dev/), a task runner (alternative to Make)
 - A Unix-like environment, which is highly recommended
 
+Download **Source code (zip)** from the [latest release](../../releases/latest), unpack it, and open a terminal in its folder:
+
 ```sh
-git clone https://github.com/lkellermann/spark-lab.git
-cd spark-lab
 task up                    # start the cluster
 task list                  # see the experiments
 task run EXP=spill-sort    # run the problem, generating its data if needed
 task down                  # stop the cluster
 ```
 
-The first `task up` takes longer, because it downloads the Spark image, of about 530 MB, and the one of [Grafana](docs/monitoring.md), of about 1 GB. If there is no published image for the files in `docker/`, it builds one, and downloads about 1.8 GB.
+The first `task up` takes longer, because it downloads the Spark image, of about 530 MB, and the one of [Grafana](docs/monitoring.md), of about 1 GB. If you change the files in `docker/`, the next one builds the image, and downloads about 1.8 GB.
+
+- **To update,** download the new release to another folder. Each folder has its own data and logs, so delete the old one when you no longer need it.
+- **To change the lab itself,** clone the repository instead. See [CONTRIBUTING.md](CONTRIBUTING.md#propose-a-change).
 
 ## Solve an experiment
 
