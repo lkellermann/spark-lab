@@ -65,8 +65,8 @@ tasks:
   image-if-missing:
     internal: true
     status:
-      # Images from before the monitoring do not have this file, nor the Java agent.
-      - docker run --rm --entrypoint test {{.IMAGE}} -f /opt/spark/jars/task-stats.jar
+      # Older images do not have the Delta jars, nor what the monitoring needs.
+      - docker run --rm --entrypoint sh {{.IMAGE}} -c 'ls /opt/spark/jars/delta-spark_*.jar'
     cmds:
       - task: image-build
 

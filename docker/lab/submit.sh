@@ -64,7 +64,6 @@ submit() {
       --name "$exp / $1" \
       --conf "spark.driver.defaultJavaOptions=$driver_java" \
       --conf "spark.executor.defaultJavaOptions=$executor_java" \
-      --packages "io.delta:delta-spark_${SCALA_VERSION}:${DELTA_SPARK_VERSION}" \
       ${args[@]+"${args[@]}"} \
       /opt/spark/lab/run_step.py "$dir/$1.py" 2>&1 >&3 | tee -i "$logs/driver/stderr" >&2
   } 3>&1 | tee -i "$logs/driver/stdout" || status=$?
@@ -90,9 +89,6 @@ generate_data() {
   mkdir -p "$(dirname "$ready")"
   touch "$ready"
 }
-
-# Every executor gets its own copy of the Delta jars. Keep the logs, drop the old copies.
-find "$work" -name '*.jar' -mtime +0 -delete
 
 if [ "$step" = setup ]; then
   generate_data

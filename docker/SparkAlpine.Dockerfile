@@ -10,9 +10,8 @@ ENV SPARK_MASTER="spark://spark-master:7077"
 ENV SPARK_MASTER_HOST=spark-master
 ENV SPARK_MASTER_PORT=7077
 ENV SPARK_NO_DAEMONIZE=true
-ENV SPARK_SUBMIT_ARGS="--packages io.delta:delta-spark_${SCALA_VERSION}:${DELTA_SPARK_VERSION} --conf spark.sql.extensions=io.delta.sql.DeltaSparkSessionExtension --conf spark.sql.catalog.spark_catalog=org.apache.spark.sql.delta.catalog.DeltaCatalog"
 ENV PYSPARK_PYTHON=python3
-ENV PYTHONPATH=$SPARK_HOME/python
+ENV PYTHONPATH=$SPARK_HOME/python:$SPARK_HOME/python/lib/py4j-0.10.9.7-src.zip
 
 RUN mkdir -p ${SPARK_HOME} && apk update --no-cache && apk upgrade --no-cache \
     && apk add --no-cache \
@@ -29,8 +28,18 @@ ADD https://archive.apache.org/dist/spark/spark-${SPARK_VERSION}/spark-${SPARK_V
 RUN tar xvzf spark-${SPARK_VERSION}-bin-hadoop3-scala${SCALA_VERSION}.tgz --directory ${SPARK_HOME} --strip-components 1 \
     && rm -rf spark-${SPARK_VERSION}-bin-hadoop3-scala${SCALA_VERSION}.tgz \
     && chmod u+x ${SPARK_HOME}/sbin/* \
-    && chmod u+x ${SPARK_HOME}/bin/* \
-    && pip3 install --no-cache-dir pyspark==${SPARK_VERSION} delta-spark==${DELTA_SPARK_VERSION}
+    && chmod u+x ${SPARK_HOME}/bin/*
+
+# Delta Lake: the jars and its Python package. The package depends on pyspark, which is Spark once more.
+# With --no-deps, the pyspark that comes with Spark is the only one.
+ADD --chmod=644 --checksum=sha256:435bd201b5ea6b406efaa10e815d2744e4b438128aa83c10e4b8b553f4f0ff3e \
+    https://repo1.maven.org/maven2/io/delta/delta-spark_${SCALA_VERSION}/${DELTA_SPARK_VERSION}/delta-spark_${SCALA_VERSION}-${DELTA_SPARK_VERSION}.jar \
+    ${SPARK_HOME}/jars/
+ADD --chmod=644 --checksum=sha256:c096975a2ca97ccc9b4005aa5cce16c9ac3903139d340da6665b66ace67d7c36 \
+    https://repo1.maven.org/maven2/io/delta/delta-storage/${DELTA_SPARK_VERSION}/delta-storage-${DELTA_SPARK_VERSION}.jar \
+    ${SPARK_HOME}/jars/
+RUN pip3 install --no-cache-dir importlib_metadata \
+    && pip3 install --no-cache-dir --no-deps delta-spark==${DELTA_SPARK_VERSION}
 
 COPY --chmod=777 ./spark-defaults.conf ./conf/spark-defaults.conf
 COPY --chmod=777 ./entrypoint.sh ./entrypoint.sh

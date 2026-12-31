@@ -2056,7 +2056,7 @@
       "id": 10,
       "type": "timeseries",
       "title": "Network received",
-      "description": "Mostly shuffle read from other workers. At the start of a run, it is the Delta jars that the driver sends to the executors.",
+      "description": "Mostly shuffle read from other workers.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -2191,7 +2191,7 @@
       "id": 13,
       "type": "timeseries",
       "title": "Network sent",
-      "description": "Mostly shuffle that other workers read from this one. At the start of a run, the driver sends the Delta jars to the executors.",
+      "description": "Mostly shuffle that other workers read from this one.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
