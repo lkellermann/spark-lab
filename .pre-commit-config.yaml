@@ -1,4 +1,4 @@
-# The checks of each commit. `task lint` and the CI run the same ones on every file.
+# The checks of each commit. `task lint` and the CI run the same ones on every file, except grype.
 # Install them once with `task setup`.
 # The versions are pinned to a commit, because a tag can be moved to other code. Dependabot updates them.
 repos:
@@ -53,8 +53,23 @@ repos:
     hooks:
       - id: shfmt
 
-  # GitHub Actions
+  # GitHub Actions: actionlint finds mistakes, and zizmor finds security problems, also in dependabot.yml
   - repo: https://github.com/rhysd/actionlint
     rev: 914e7df21a07ef503a81201c76d2b11c789d3fca # frozen: v1.7.12
     hooks:
       - id: actionlint
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: a8821fe59d8acea05adef9c37bbe982230518200 # frozen: v1.34.0
+    hooks:
+      - id: zizmor
+
+  # Known vulnerabilities of the image, configured in .grype.yaml. It needs Docker and grype, and builds the image if the
+  # Dockerfile changed. So it only runs for the files that decide which packages the image has, or which ones we accept.
+  - repo: local
+    hooks:
+      - id: grype
+        name: grype
+        entry: task scan
+        language: system
+        files: ^(docker/Dockerfile|\.grype\.yaml)$
+        pass_filenames: false

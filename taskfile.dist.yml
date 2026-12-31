@@ -101,8 +101,28 @@ tasks:
 
   lint:
     desc: Check every file, as the CI does. It also fixes what it can
+    env:
+      SKIP: grype # it can build the image, so it has its own command, `task scan`, and its own job in the CI
     cmds:
       - uv run --locked pre-commit run --all-files --show-diff-on-failure
+
+  scan:
+    desc: Look for critical vulnerabilities in the image, as the CI does. It builds the image if its files changed
+    silent: true
+    set: [pipefail]
+    preconditions:
+      - sh: command -v grype
+        msg: "This needs grype: https://github.com/anchore/grype#installation. To commit without it, use SKIP=grype git commit. The CI scans the image too."
+      - sh: docker info
+        msg: "This needs Docker, which is not running. To commit without it, use SKIP=grype git commit. The CI scans the image too."
+    cmds:
+      - task: image-if-missing
+      # It reads .grype.yaml. DOCKER_HOST is for Docker in another place than the usual one, such as with Colima.
+      # The list also has the ones that do not make it fail, so show only the critical ones.
+      - |
+        DOCKER_HOST=$(docker context inspect --format '{{`{{.Endpoints.docker.Host}}`}}') \
+          grype docker:{{.IMAGE}} --only-fixed --fail-on critical | awk '/^NAME/ { header = $0 } / Critical / { if (header) print header; header = ""; print }'
+      - echo "No critical vulnerability with a fix, other than the ones accepted in .grype.yaml."
 
   release:rc:
     desc: "Publish a candidate of the next version. Usage: task release:rc [BUMP=minor]"

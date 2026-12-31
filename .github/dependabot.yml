@@ -1,4 +1,5 @@
-# One pull request a week for each group.
+# One pull request a week for each group. It waits until a version is 7 days old, because a malicious one is usually found
+# before that. Security updates do not wait.
 # The base images are not here: a new version of Java or Python has to match other lines of the Dockerfile.
 version: 2
 updates:
@@ -6,6 +7,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ["*"]
@@ -14,6 +17,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       linters:
         patterns: ["*"]
@@ -22,6 +27,18 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       python:
         patterns: ["*"]
+
+  # The image of Grafana
+  - package-ecosystem: docker-compose
+    directory: /docker
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: spark-lab-base # built here, so no registry has it
