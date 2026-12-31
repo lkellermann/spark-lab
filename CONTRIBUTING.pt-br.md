@@ -11,7 +11,7 @@ Toda ajuda é bem-vinda. Você não precisa escrever código: um relato claro de
 
 ## Proponha uma mudança
 
-Você precisa do que o [README](README.pt-br.md#como-começar) lista e do [uv](https://docs.astral.sh/uv/getting-started/installation/), que executa os linters.
+Você precisa do que o [README](README.pt-br.md#como-começar) lista e do [uv](https://docs.astral.sh/uv/getting-started/installation/), que executa os linters. Se `docker/` mudou na `main` depois da última release, o primeiro `task up` cria a imagem e baixa cerca de 1,8 GB.
 
 1. **Faça um fork** do repositório, clone o seu fork e crie uma branch a partir da `main`.
 2. **Instale o git hook** com `task setup`. Ele verifica os arquivos de cada commit.

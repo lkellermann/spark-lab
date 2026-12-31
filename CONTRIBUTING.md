@@ -11,7 +11,7 @@ Thank you for helping. You do not need to write code: a clear report of somethin
 
 ## Propose a change
 
-You need what the [README](README.md#get-started) lists, and [uv](https://docs.astral.sh/uv/getting-started/installation/), which runs the linters.
+You need what the [README](README.md#get-started) lists, and [uv](https://docs.astral.sh/uv/getting-started/installation/), which runs the linters. If `docker/` changed on `main` after the latest release, the first `task up` builds the image, and downloads about 1.8 GB.
 
 1. **Fork** the repository, clone your fork, and create a branch from `main`.
 2. **Install the git hook** with `task setup`. It checks the files of each commit.

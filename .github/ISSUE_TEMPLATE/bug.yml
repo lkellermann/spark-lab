@@ -25,7 +25,7 @@ body:
       value: |
         - Operating system:
         - Docker (Docker Engine, Docker Desktop or Colima), with its CPUs and memory:
-        - Commit (`git rev-parse --short HEAD`):
+        - Release, or commit if you cloned the repository (`git rev-parse --short HEAD`):
         - Options of `task up`, if any:
     validations:
       required: true
