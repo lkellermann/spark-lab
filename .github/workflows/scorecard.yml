@@ -1,0 +1,39 @@
+# Checks the security practices of the repository with OpenSSF Scorecard, and publishes the score for the badge of the
+# README. Anyone can see the details at https://scorecard.dev/viewer/?uri=github.com/lkellermann/spark-lab
+# Scorecard only accepts the score if the job has no `run` steps and the workflow has no `env` or `defaults`:
+# https://github.com/ossf/scorecard-action#workflow-restrictions
+name: scorecard
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 8 * * 1" # Mondays
+  # A change to this file, to try it. The score is not published.
+  pull_request:
+    paths: [.github/workflows/scorecard.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scorecard-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scorecard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # proves to Scorecard that the score comes from this repository
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: scorecard.json
+          results_format: json
+          publish_results: true
+          fail_on_publish_error: true
