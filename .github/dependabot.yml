@@ -53,6 +53,8 @@ updates:
   # The tools to work on this repository
   - package-ecosystem: uv
     directory: /
+    # It also looks for requirements.txt in the folders. The entry for pip has the rules for the one of the image.
+    exclude-paths: ["docker/**"]
     schedule:
       interval: weekly
     cooldown:
