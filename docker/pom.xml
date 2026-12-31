@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The jars that the Dockerfile adds to Spark. They are here because Dependabot does not read the links of a Dockerfile.
+     There is no Java project: Maven only downloads them, without the ones that they depend on. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>spark-lab</groupId>
+  <artifactId>jars</artifactId>
+  <version>1</version>
+  <packaging>pom</packaging>
+
+  <properties>
+    <!-- The same as delta-spark in requirements.txt. The tests check it, and scripts/release.py reads it. -->
+    <delta.version>4.5.0</delta.version>
+  </properties>
+
+  <dependencies>
+    <!-- The 4.3 in the name is the version of Spark that it is built for, and 2.13 is the one of Scala. Dependabot does
+         not change names, so another version of Spark needs another name here. -->
+    <dependency>
+      <groupId>io.delta</groupId>
+      <artifactId>delta-spark_4.3_2.13</artifactId>
+      <version>${delta.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.delta</groupId>
+      <artifactId>delta-storage</artifactId>
+      <version>${delta.version}</version>
+    </dependency>
+    <!-- delta-spark uses the three delta-kernel jars, but neither contains them nor says that it depends on them. -->
+    <dependency>
+      <groupId>io.delta</groupId>
+      <artifactId>delta-kernel-api</artifactId>
+      <version>${delta.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.delta</groupId>
+      <artifactId>delta-kernel-defaults</artifactId>
+      <version>${delta.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.delta</groupId>
+      <artifactId>delta-kernel-unitycatalog</artifactId>
+      <version>${delta.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>io.opentelemetry.javaagent</groupId>
+      <artifactId>opentelemetry-javaagent</artifactId>
+      <version>2.34.0</version>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <!-- Downloads the jars -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <version>3.11.0</version>
+      </plugin>
+    </plugins>
+  </build>
+</project>

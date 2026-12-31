@@ -1,8 +1,8 @@
 # The last stage is the image: Java, Python and Spark on a few packages of Wolfi, a small Linux made for containers that
 # keeps known vulnerabilities low. It has no package manager. The other stages only prepare what it copies.
+# The versions of the jars are in pom.xml and the ones of the Python packages in requirements.txt, for Dependabot.
+# `task deps` lists them all. Another version of Spark also needs another checksum below, and a Delta Lake made for it.
 ARG SPARK_VERSION=4.3.0
-ARG SCALA_VERSION=2.13
-ARG DELTA_VERSION=4.5.0
 
 
 FROM eclipse-temurin:21-jdk AS build
@@ -34,12 +34,22 @@ RUN javac -cp "/opt/spark/jars/*" -d /tmp/task-stats/classes /tmp/task-stats/Tas
 # The same version of Python as in the wolfi stage, which has no pip.
 FROM python:3.13-slim AS python-packages
 
-ARG DELTA_VERSION
+COPY ./requirements.txt /tmp/requirements.txt
 
-# NumPy is for pyspark.ml. delta-spark needs importlib_metadata, up to this version. It also depends on pyspark, which
-# is Spark once more. With --no-deps, the pyspark that comes with Spark is the only one.
-RUN pip3 install --no-cache-dir --no-compile --target /packages importlib_metadata==8.7.1 numpy==2.6.0 \
-    && pip3 install --no-cache-dir --no-compile --target /packages --no-deps delta-spark==${DELTA_VERSION}
+# With --no-deps, because delta-spark depends on pyspark, which is Spark once more. The one that comes with Spark is the
+# only one.
+RUN pip3 install --no-cache-dir --no-compile --target /packages --no-deps --requirement /tmp/requirements.txt
+
+
+# Delta Lake and the OpenTelemetry agent
+FROM maven:3-eclipse-temurin-21 AS jars
+
+COPY ./pom.xml /tmp/pom.xml
+
+# Maven compares each file with the checksum that Maven Central has for it, and stops if they differ.
+RUN mvn --batch-mode --no-transfer-progress --strict-checksums --file /tmp/pom.xml \
+    dependency:copy-dependencies -DexcludeTransitive=true -DoutputDirectory=/jars \
+    && mv /jars/opentelemetry-javaagent-*.jar /otel-agent.jar
 
 
 # The packages go into an empty folder, and only that folder reaches the image. Wolfi has no fixed releases: to get the
@@ -56,9 +66,6 @@ RUN apk add --no-cache --initdb --root /rootfs \
 
 
 FROM scratch AS spark-base
-
-ARG SCALA_VERSION
-ARG DELTA_VERSION
 
 # Without it, Java replaces accented letters in what it prints.
 ENV LANG=C.UTF-8
@@ -78,31 +85,14 @@ COPY --from=build /opt/spark /opt/spark
 
 WORKDIR ${SPARK_HOME}
 
-# Delta Lake. The 4.3 in the name of the first jar is the version of Spark that it is built for.
-# It uses the three delta-kernel jars, but does not contain them.
-ADD --chmod=644 --checksum=sha256:2b764b00df8992ed9443aa7bd2a22c8de3ac09678ffa5b64875fa5f7fbbe8f14 \
-    https://repo1.maven.org/maven2/io/delta/delta-spark_4.3_${SCALA_VERSION}/${DELTA_VERSION}/delta-spark_4.3_${SCALA_VERSION}-${DELTA_VERSION}.jar \
-    ./jars/
-ADD --chmod=644 --checksum=sha256:995fb0ddb2b4bcbde287abe5094d75fb460df5b3e343e2a7bb2accd6b838a25e \
-    https://repo1.maven.org/maven2/io/delta/delta-storage/${DELTA_VERSION}/delta-storage-${DELTA_VERSION}.jar \
-    ./jars/
-ADD --chmod=644 --checksum=sha256:d691474c217718b14bcfcbd9c9dea93fea5f42dff8b660db9a523dcff5c9488f \
-    https://repo1.maven.org/maven2/io/delta/delta-kernel-api/${DELTA_VERSION}/delta-kernel-api-${DELTA_VERSION}.jar \
-    ./jars/
-ADD --chmod=644 --checksum=sha256:bce0b1bd18f23084608814d0ad899abc1d8665a31e878796d12339a486c05514 \
-    https://repo1.maven.org/maven2/io/delta/delta-kernel-defaults/${DELTA_VERSION}/delta-kernel-defaults-${DELTA_VERSION}.jar \
-    ./jars/
-ADD --chmod=644 --checksum=sha256:0ac854e2f09da48419b2852c56cd850fa70d8776fd45693b8174a95eb79f8044 \
-    https://repo1.maven.org/maven2/io/delta/delta-kernel-unitycatalog/${DELTA_VERSION}/delta-kernel-unitycatalog-${DELTA_VERSION}.jar \
-    ./jars/
+# Delta Lake
+COPY --from=jars --chmod=644 /jars/*.jar ./jars/
 
 COPY --chmod=777 ./spark-defaults.conf ./conf/spark-defaults.conf
 COPY --chmod=777 ./entrypoint.sh ./entrypoint.sh
 
 # Does nothing until a JVM starts with -javaagent, see lab/monitoring.sh.
-ADD --chmod=755 --checksum=sha256:da44154cea128257779c8a782b9651fd7c0c6aa177cd3810f9a867ac8509555d \
-    https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v2.34.0/opentelemetry-javaagent.jar \
-    /opt/otel/agent.jar
+COPY --from=jars --chmod=755 /otel-agent.jar /opt/otel/agent.jar
 COPY --chmod=755 ./otel-agent.properties /opt/otel/agent.properties
 
 # Does nothing until spark.plugins names it, also in lab/monitoring.sh.

@@ -112,12 +112,14 @@ def choose_candidate(tags, tag=None):
     return tag, format_tag(version)
 
 
-def dependencies(dockerfile):
-    """Returns the versions of Spark and Delta Lake."""
-    found = dict(re.findall(r"^ARG (SPARK|DELTA)_VERSION=(\S+)", dockerfile, re.MULTILINE))
-    if len(found) != 2:
-        sys.exit("docker/Dockerfile does not have the versions of Spark and Delta Lake.")
-    return found["SPARK"], found["DELTA"]
+def dependencies(files):
+    """Returns the versions of Spark and Delta Lake, from the text of the files that have them."""
+    spark = re.search(r"^ARG SPARK_VERSION=(\S+)", files, re.MULTILINE)
+    # Up to v1.0.0-rc.2, the one of Delta Lake was in the Dockerfile too.
+    delta = re.search(r"<delta\.version>(.+)</|^ARG DELTA_VERSION=(\S+)", files, re.MULTILINE)
+    if not spark or not delta:
+        sys.exit("The files in docker/ do not have the versions of Spark and Delta Lake.")
+    return spark[1], delta[1] or delta[2]
 
 
 def git(*args):
@@ -126,7 +128,8 @@ def git(*args):
 
 
 def dependencies_at(ref):
-    return dependencies(git("show", f"{ref}:docker/Dockerfile"))
+    files = git("ls-tree", "--name-only", ref, "docker/Dockerfile", "docker/pom.xml").split()
+    return dependencies("\n".join(git("show", f"{ref}:{file}") for file in files))
 
 
 def describe(tags, candidate, tag):

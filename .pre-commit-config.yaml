@@ -71,5 +71,5 @@ repos:
         name: grype
         entry: task scan
         language: system
-        files: ^(docker/Dockerfile|\.grype\.yaml)$
+        files: ^(docker/(Dockerfile|pom\.xml|requirements\.txt)|\.grype\.yaml)$
         pass_filenames: false
