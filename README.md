@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/lkellermann/spark-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lkellermann/spark-lab/actions/workflows/ci.yml)
 [![Image scan](https://github.com/lkellermann/spark-lab/actions/workflows/image-scan.yml/badge.svg?branch=main)](https://github.com/lkellermann/spark-lab/actions/workflows/image-scan.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/lkellermann/spark-lab/badge)](https://scorecard.dev/viewer/?uri=github.com/lkellermann/spark-lab)
 
 *[Leia em português](README.pt-br.md)*
 
@@ -196,3 +197,7 @@ The number comes from what changed since the last release:
 
 - The first experiments used a 24 GB dataset and a different cluster. They are in the [`spark-apps-archive`](https://github.com/lkellermann/spark-lab/tree/spark-apps-archive/spark-apps) tag.
 - Reference: [Setting up a Spark standalone cluster on Docker in layman terms](https://medium.com/@MarinAgli1/setting-up-a-spark-standalone-cluster-on-docker-in-layman-terms-8cbdc9fdd14b)
+
+## License
+
+[Apache License 2.0](LICENSE). The image also has Spark, Delta Lake and other software, each with its own license.
