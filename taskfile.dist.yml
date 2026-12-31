@@ -26,6 +26,8 @@ tasks:
     cmds:
       - task: '{{if .VERSION}}image-of-version{{else}}image-if-missing{{end}}'
         vars: { VERSION: '{{.VERSION}}' }
+      - task: check-folder
+        vars: { SPARK_IMAGE: '{{.SPARK_IMAGE}}' }
       - chmod 777 ./data ./spark-logs ./executor-logs
       # Without this, the Grafana of an earlier `task up` would keep running.
       - '{{if ne .MONITORING "true"}}{{.LAB}} --profile monitoring rm --stop --force monitoring{{end}}'
@@ -61,7 +63,7 @@ tasks:
       - '{{.LAB}} exec -e HOLD={{.HOLD | default "" | shellQuote}} spark-driver ./lab/submit.sh {{shellQuote .EXP}} {{.STEP | default "problem" | shellQuote}}'
 
   sql:
-    desc: "Open the spark-sql command line. Usage: task sql [-- -e 'SHOW TABLES']"
+    desc: "Open the spark-sql command line. Usage: task sql [-- 'SHOW TABLES']"
     silent: true
     interactive: true
     cmds:
@@ -208,6 +210,25 @@ tasks:
         link "History Server" http://localhost:18080 /api/v1/version '"spark"'
         {{if eq .MONITORING "true"}}link Grafana http://localhost:3000 /api/health '"database"'{{end}}
         echo "Run 'task list' to see the experiments."
+
+  # Docker Desktop and Colima only see some folders of the machine, such as the home folder. In another one, the containers
+  # would get empty folders instead of the files of the lab, and errors that do not say why.
+  check-folder:
+    internal: true
+    silent: true
+    cmds:
+      - |
+        status=0
+        output=$(docker run --rm --pull never --network none --entrypoint test \
+          --mount "type=bind,\"source=$PWD/docker\",target=/lab,readonly" {{shellQuote .SPARK_IMAGE}} -f /lab/compose.yaml 2>&1) || status=$?
+        case "$status:$output" in
+          1:* | *"bind source path does not exist"* | *"mounts denied"*)
+            echo "Docker cannot see this folder: $PWD"
+            echo "Move the lab to one that it can see, such as one inside your home folder."
+            echo "Or share this one, in the settings of Colima or Docker Desktop."
+            exit 1
+            ;;
+        esac
 
   image-of-version:
     internal: true
