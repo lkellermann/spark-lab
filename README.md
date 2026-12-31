@@ -196,3 +196,7 @@ The number comes from what changed since the last release:
 
 - The first experiments used a 24 GB dataset and a different cluster. They are in the [`spark-apps-archive`](https://github.com/lkellermann/spark-lab/tree/spark-apps-archive/spark-apps) tag.
 - Reference: [Setting up a Spark standalone cluster on Docker in layman terms](https://medium.com/@MarinAgli1/setting-up-a-spark-standalone-cluster-on-docker-in-layman-terms-8cbdc9fdd14b)
+
+## License
+
+[Apache License 2.0](LICENSE). The image also has Spark, Delta Lake and other software, each with its own license.
