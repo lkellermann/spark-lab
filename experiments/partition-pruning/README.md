@@ -16,10 +16,10 @@ The first run also generates the data. Open the Spark UI from the links printed 
 
 ## Investigate
 
-1. **SQL / DataFrame > the query:** open the *Scan parquet* operator. How many partitions and files does it read?
+1. **SQL / DataFrame > the query:** click the *Scan parquet* operator. How many partitions and files does it read?
 2. **Same page:** follow the number of rows from the scan to the end. Where do the rows of the other months disappear?
 3. **Same page:** which operator would you not expect in a query that only filters and sums?
-4. **Details, at the bottom of the page:** look for *PartitionFilters* in the scan. What does it say, or what is missing?
+4. **Plan Details, at the bottom of the page:** look for *PartitionFilters* in the scan. What does it say, or what is missing?
 5. In `problem.py`, the filter comes after the aggregation. Is that the cause? Decide how you would prove it.
 
 Write down your diagnosis before you go on.

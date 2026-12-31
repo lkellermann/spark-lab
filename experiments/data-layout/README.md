@@ -17,9 +17,9 @@ The first run also generates the data. Open the Spark UI from the links printed 
 ## Investigate
 
 1. **Jobs:** find the last job of each dashboard by its description, and open its stage. How much *Input* does each one read?
-2. **SQL / DataFrame > the query of each dashboard:** open the *Scan parquet* operator. How many files does it read?
+2. **SQL / DataFrame > the query of each dashboard:** click the *Scan parquet* operator. How many files does it read?
 3. **Same page, state dashboard:** compare *number of output rows* in the scan and in the *Filter* next to it. How many rows does it read, and how many does it keep?
-4. **Details, at the bottom of the same page:** which scan has something in *PartitionFilters*, and which one only has *PushedFilters*?
+4. **Plan Details, at the bottom of the same page:** which scan has something in *PartitionFilters*, and which one only has *PushedFilters*?
 5. How big is the average file? Is that a good size for this table?
 
 Write down your diagnosis before you go on.

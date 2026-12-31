@@ -30,7 +30,7 @@ Measured on the default cluster. The values are the sum of all stages.
 
 | Step | Shuffle write | Spill (memory) | Spill (disk) | Total task time | Query duration |
 |---|---|---|---|---|---|
-| `problem` | 774 MB | 2432 MB | 1284 MB | 72 s | 10.5 s |
-| `dropDuplicates(["payment_id"])` | 796 MB | 1152 MB | 853 MB | 54 s | 8.2 s |
-| `check_duplicates` | 54 MB | 1636 MB | 148 MB | 33 s | 5.5 s |
-| `solution_1_no_distinct` | 0 | 0 | 0 | 11 s | 2.1 s |
+| `problem` | 774 MB | 2432 MB | 1284 MB | 58 s | 9.3 s |
+| `dropDuplicates(["payment_id"])` | 796 MB | 1424 MB | 1032 MB | 44 s | 7.3 s |
+| `check_duplicates` | 54 MB | 1636 MB | 148 MB | 32 s | 5.7 s |
+| `solution_1_no_distinct` | 0 | 0 | 0 | 10 s | 2.3 s |
