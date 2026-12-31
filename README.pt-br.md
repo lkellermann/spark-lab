@@ -90,7 +90,7 @@ O `task up` também inicia o Grafana, em <http://localhost:3000>. O dashboard Sp
 - **Tasks:** as tasks em andamento, concluídas com sucesso e com falha de cada execução, o tempo e o tamanho de cada task, e o spill e o shuffle.
 - **Logs:** um painel para cada um de `stdout`, `stderr` e `log4j`, no fim.
 
-Clique em uma execução na tabela para ver só o período dela. Para ver só alguns containers, escolha-os em `Container`, no topo. Os gráficos e os logs do driver e dos executors acompanham a escolha, mas a tabela de execuções e as tasks finalizadas não mudam. Cada container tem a mesma cor em todos os gráficos, e um executor tem a cor do worker dele.
+Clique em uma execução na tabela para ver só o período dela, ou no `App ID` dela para abri-la no History Server. Para ver só alguns containers, escolha-os em `Container`, no topo. Os gráficos e os logs do driver e dos executors acompanham a escolha, mas a tabela de execuções e as tasks finalizadas não mudam. Cada container tem a mesma cor em todos os gráficos, e um executor tem a cor do worker dele.
 
 ### Leia os gráficos
 
