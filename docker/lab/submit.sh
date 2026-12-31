@@ -22,6 +22,21 @@ if [ ! -f "$dir/$step.py" ]; then
   exit 1
 fi
 
+# Hides what every run prints and nobody needs to read. The complete log is in executor-logs.
+# With the trap, Ctrl+C does not stop it before the driver has written its last lines.
+hide_noise() (
+  trap '' INT
+  exec awk '
+    /^[0-9\/]+ [0-9:]+ INFO / || /^\[otel\.javaagent [^]]*\] \[[^]]*\] INFO / { next }
+    /^WARNING: Using incubator modules: jdk\.incubator\.vector/ { next }
+    /^OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes/ { next }
+    /^Using Spark.s default log4j profile/ { next }
+    / WARN NativeCodeLoader: Unable to load native-hadoop library/ { next }
+    / WARN io\.opentelemetry\.sdk\.resources\.ResourceBuilder - Removing entity association/ { next }
+    { print; fflush() }
+  '
+)
+
 submit() {
   # compute.conf applies to every step; <step>.conf overrides it.
   # These become --conf flags because --properties-file would replace spark-defaults.conf.
@@ -47,8 +62,9 @@ submit() {
   local executor_java='-Xlog:gc*:file=gc.log:time,uptime,level,tags'
   add_monitoring "$run"
 
-  # Show stdout and stderr, and keep a copy of each. With -i, Ctrl+C does not stop the copies
-  # before the driver has written its last lines.
+  # Show stdout and the useful part of stderr, and keep a complete copy of each. With -i, Ctrl+C does not stop
+  # the copies before the driver has written its last lines.
+  echo "Starting $exp / $1..."
   local status=0
   {
     RUN_LOGS=$logs spark-submit \
@@ -56,7 +72,7 @@ submit() {
       --conf "spark.driver.defaultJavaOptions=$driver_java" \
       --conf "spark.executor.defaultJavaOptions=$executor_java" \
       ${args[@]+"${args[@]}"} \
-      /opt/spark/lab/run_step.py "$dir/$1.py" 2>&1 >&3 | tee -i "$logs/driver/stderr" >&2
+      /opt/spark/lab/run_step.py "$dir/$1.py" 2>&1 >&3 | tee -i "$logs/driver/stderr" | hide_noise >&2
   } 3>&1 | tee -i "$logs/driver/stdout" || status=$?
 
   # Move them next to the logs of the executors, unless the driver failed before it had an application.

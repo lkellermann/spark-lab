@@ -25,6 +25,9 @@ driver_java=''
 executor_java='-Xlog:gc*:file=gc.log:time,uptime,level,tags' # as in submit.sh
 add_monitoring "spark-sql/$(date +%Y%m%d-%H%M%S)"
 
+echo "The Spark UI of this session is at http://localhost:9090, under Running Applications." >&2
+echo "Spark also prints a link with port 4040, which only opens inside the container." >&2
+
 # The output is not copied to executor-logs, as submit.sh does, because the prompt needs the terminal.
 exec spark-sql \
   --name spark-sql \
