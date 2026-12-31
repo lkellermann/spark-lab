@@ -1,4 +1,4 @@
-# The same checks as `task lint`, `task release:test` and `task test`, and a scan of the image.
+# The same checks as `task lint`, `task scan`, `task release:test` and `task test`.
 # It needs no secrets and does not name the owner of the repository, so it also works after moving to another one.
 # The actions are pinned to a commit, because a tag can be moved to other code. Dependabot updates them.
 name: ci

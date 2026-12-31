@@ -157,12 +157,15 @@ You also need [uv](https://docs.astral.sh/uv/getting-started/installation/), whi
 |---|---|
 | `task setup` | Installs a git hook that checks the files of each commit |
 | `task lint` | Checks every file, and fixes what it can |
+| `task scan` | Looks for known vulnerabilities in the image, building it if its files changed |
 | `task test EXP=<name>` | Runs every step of an experiment, to check that none fails |
 | `task release:test` | Tests the script that computes the [versions](#publish-a-version) |
 
 The checks cover Python, Markdown, shell scripts, the Dockerfile, Docker Compose and GitHub Actions. Each pull request runs them too, and also builds the image, scans it and runs every experiment.
 
 The scan looks for known vulnerabilities, and fails on a critical one that has a fix. Update the package, or, if the vulnerability does not affect the lab, accept it in [.grype.yaml](.grype.yaml) with the reason. [SECURITY.md](SECURITY.md) explains the rules.
+
+The git hook runs the scan too, but only if you change the Dockerfile or `.grype.yaml`. It needs Docker and [Grype](https://github.com/anchore/grype#installation), whose database takes about 4 GB. To commit without it, use `SKIP=grype git commit`.
 
 ## Publish a version
 
