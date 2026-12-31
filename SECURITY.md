@@ -20,5 +20,6 @@ Scanners find many in the image. Most are in the jars that come with Spark, and 
 
 - **Each pull request and each version** is scanned with [Grype](https://github.com/anchore/grype). A critical vulnerability with a fix stops it, unless [.grype.yaml](.grype.yaml) says why it does not affect the lab.
 - **Every Monday,** the published image is scanned again. If its Linux packages or Java have a fix for a high or critical vulnerability, it is time for another version.
+- **Each release** has a list of the packages of its image (SBOM), one for Intel/AMD and one for ARM. To scan it without downloading the image, use `grype sbom:sbom-amd64.spdx.json`.
 
 You do not need to report the ones that a scanner finds, unless you know how one of them affects the lab.
