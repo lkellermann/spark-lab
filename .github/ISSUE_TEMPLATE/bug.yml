@@ -1,0 +1,31 @@
+name: Report a bug
+description: A command fails, an experiment does not show its problem, or the documentation is wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: You can write in English or Portuguese. / Você pode escrever em inglês ou português.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: The command that you ran, and what it printed
+      description: If an application failed, its complete logs are in `executor-logs/<application>/driver`.
+      placeholder: task run EXP=spill-sort
+      render: text
+  - type: textarea
+    id: system
+    attributes:
+      label: Your system
+      value: |
+        - Operating system:
+        - Docker (Docker Engine, Docker Desktop or Colima), with its CPUs and memory:
+        - Commit (`git rev-parse --short HEAD`):
+        - Options of `task up`, if any:
+    validations:
+      required: true
