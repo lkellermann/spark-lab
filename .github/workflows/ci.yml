@@ -20,6 +20,45 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Chooses the experiments to run, and whether to scan the image. If it cannot compare with main, it chooses everything.
+  # So do the weekly run and the ones started by hand, which have no BASE.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      experiments: ${{ steps.choose.outputs.experiments }}
+      scan: ${{ steps.choose.outputs.scan }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare with main
+        id: choose
+        env:
+          # In a pull request, HEAD is its merge into main, so the first parent is main.
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+        run: |
+          unchanged() { [ -n "$BASE" ] && git diff --quiet "$BASE" HEAD -- "$@"; }
+
+          # The files that decide which packages the image has, or which vulnerabilities we accept.
+          scan=true
+          if unchanged docker/Dockerfile docker/pom.xml docker/requirements.txt .grype.yaml .github/workflows/ci.yml; then
+            scan=false
+          fi
+
+          # A change to the cluster affects every experiment. They run without the monitoring.
+          if unchanged docker ':!docker/monitoring' taskfile.dist.yml .github/workflows/ci.yml; then
+            names=$(for dir in experiments/[!_]*/; do unchanged "$dir" ':!*.md' || basename "$dir"; done)
+          else
+            names=$(for dir in experiments/[!_]*/; do basename "$dir"; done)
+          fi
+
+          {
+            echo "experiments=$(printf '%s' "$names" | jq -Rnc '[inputs]')"
+            echo "scan=$scan"
+          } | tee -a "$GITHUB_OUTPUT"
+
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -56,21 +95,16 @@ jobs:
           enable-cache: true
       - run: task release:test
 
-  # Builds the image once, for all the experiments.
+  # Builds the image once, for all the experiments and the scan.
   image:
+    needs: changes
+    if: needs.changes.outputs.experiments != '[]' || needs.changes.outputs.scan == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    outputs:
-      experiments: ${{ steps.list.outputs.experiments }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: List the experiments
-        id: list
-        run: |
-          names=$(for dir in experiments/[!_]*/; do basename "$dir"; done | jq -Rnc '[inputs]')
-          echo "experiments=$names" >> "$GITHUB_OUTPUT"
       - uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
         with:
           version: 3.55.0
@@ -96,13 +130,14 @@ jobs:
           retention-days: 1
 
   experiments:
-    needs: image
+    needs: [changes, image]
+    if: needs.changes.outputs.experiments != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        experiment: ${{ fromJSON(needs.image.outputs.experiments) }}
+        experiment: ${{ fromJSON(needs.changes.outputs.experiments) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -126,7 +161,8 @@ jobs:
   # Looks for known vulnerabilities. Most are in the jars that come with Spark, and only a new version of Spark fixes them.
   # So this only fails on a critical one that has a fix and is not accepted in .grype.yaml.
   scan:
-    needs: image
+    needs: [changes, image]
+    if: needs.changes.outputs.scan == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -165,12 +201,13 @@ jobs:
           category: image
 
   # A single check to require in the settings of the branch, because the list of experiments changes.
+  # A skipped job is fine: either `changes` left it out, or it needs a job that failed, which is also in this list.
   passed:
     if: always()
-    needs: [lint, release-script, image, experiments, scan]
+    needs: [changes, lint, release-script, image, experiments, scan]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Fail unless every job succeeded
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+      - name: Fail if any job did
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
