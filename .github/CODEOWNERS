@@ -1,0 +1,8 @@
+# What the CI runs, and what `task` runs on your machine. GitHub asks the owner to review changes to these files.
+# Not experiments/, so that adding one stays simple.
+/.github/                 @lkellermann
+/docker/                  @lkellermann
+/taskfile.dist.yml        @lkellermann
+/.pre-commit-config.yaml  @lkellermann
+/pyproject.toml           @lkellermann
+/uv.lock                  @lkellermann

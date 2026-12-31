@@ -69,6 +69,29 @@ tasks:
       # From the container, because on Linux it owns the files.
       - '{{.LAB}} exec spark-driver rm -rf {{printf "/opt/spark/data/%s" .EXP | shellQuote}}'
 
+  test:
+    desc: "Run every step of an experiment, to check that none fails. Usage: task test EXP=spill-sort"
+    silent: true
+    requires:
+      vars: [EXP]
+    vars:
+      STEPS:
+        sh: cd experiments/{{shellQuote .EXP}} && ls *.py | sed 's/\.py$//' | grep -vx setup
+    cmds:
+      - for: { var: STEPS }
+        task: run
+        vars: { EXP: '{{.EXP}}', STEP: '{{.ITEM}}' }
+
+  setup:
+    desc: Install the git hook that checks each commit
+    cmds:
+      - uv run --locked pre-commit install
+
+  lint:
+    desc: Check every file, as the CI does. It also fixes what it can
+    cmds:
+      - uv run --locked pre-commit run --all-files --show-diff-on-failure
+
   image-if-missing:
     internal: true
     status:
@@ -77,7 +100,7 @@ tasks:
     cmds:
       - task: image-build
 
-  volumes: 
+  volumes:
     desc: Create path for volumes.
     cmds:
       - mkdir -p ./data

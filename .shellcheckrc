@@ -1,0 +1,2 @@
+# The scripts source files by their path inside the containers, which shellcheck cannot follow.
+disable=SC1091

@@ -1,0 +1,35 @@
+# The tools to work on this repository. The experiments do not use it: they run on the Python and PySpark of the image.
+[project]
+name = "spark-lab"
+version = "0.1.0"
+description = "Learn to find and fix Spark performance problems on a small local cluster."
+requires-python = ">=3.13" # as in docker/Dockerfile
+
+[dependency-groups]
+# Only pre-commit: it installs the linters itself, with the versions in .pre-commit-config.yaml.
+dev = ["pre-commit>=4.7"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+include = ["*.py"] # not the code blocks of the Markdown files, which can be incomplete on purpose
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # import order
+    "B",   # likely bugs
+    "UP",  # outdated syntax
+    "SIM", # simplifications
+    "S",   # security
+    "PL",  # pylint
+]
+ignore = [
+    "PLR2004", # numbers in the code are fine in an experiment
+    "S608",    # the SQL is built from constants of the same file
+    "SIM905",  # "AL AK AZ".split() is easier to read than 50 strings
+]

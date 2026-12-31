@@ -1,0 +1,7 @@
+# Rules: https://github.com/zavoloklom/docker-compose-linter/tree/main/docs/rules
+rules:
+  require-quotes-in-ports: [2, { quoteType: double }]
+  # The services and their keys are in the order that explains them best.
+  service-keys-order: 0
+  services-alphabetical-order: 0
+  top-level-properties-order: 0

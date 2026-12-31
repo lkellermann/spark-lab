@@ -1,0 +1,4 @@
+# Rules: https://github.com/hadolint/hadolint#rules
+# Exceptions for a single line are in the Dockerfile, as `# hadolint ignore=`.
+ignored:
+  - DL3003 # `cd` inside a RUN is fine: it ends with that RUN

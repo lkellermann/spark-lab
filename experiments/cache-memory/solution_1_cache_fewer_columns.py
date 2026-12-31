@@ -16,9 +16,7 @@ MEMORY_ONLY = StorageLevel(useDisk=False, useMemory=True, useOffHeap=False, dese
 
 # Only the columns that the reports use, so all of it fits in memory.
 events = (
-    spark.read.parquet(EVENTS)
-    .select("event_type", "customer_id", "amount")
-    .persist(MEMORY_ONLY)
+    spark.read.parquet(EVENTS).select("event_type", "customer_id", "amount").persist(MEMORY_ONLY)
 )
 
 # COMMAND ----------

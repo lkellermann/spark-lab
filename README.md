@@ -145,6 +145,18 @@ Copy [experiments/_template](experiments/_template), and add the experiment to t
 
 If you change the [Dockerfile](docker/Dockerfile) or a file that it copies, build the image again with `task image-build`.
 
+## Check your changes
+
+You also need [uv](https://docs.astral.sh/uv/getting-started/installation/), which runs the linters.
+
+| Command | What it does |
+|---|---|
+| `task setup` | Installs a git hook that checks the files of each commit |
+| `task lint` | Checks every file, and fixes what it can |
+| `task test EXP=<name>` | Runs every step of an experiment, to check that none fails |
+
+The checks cover Python, Markdown, shell scripts, the Dockerfile, Docker Compose and GitHub Actions. Each pull request runs them too, and also builds the image and runs every experiment.
+
 ## About this project
 
 - The first experiments used a 24 GB dataset and a different cluster. They are in the [`spark-apps-archive`](https://github.com/lkellermann/spark-lab/tree/spark-apps-archive/spark-apps) tag.

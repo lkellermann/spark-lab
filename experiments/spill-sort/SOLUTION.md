@@ -6,7 +6,7 @@ The sort spills to disk. The job sets `spark.sql.shuffle.partitions` to 8, one p
 
 **The memory each task gets.** Spark reserves 300 MB of the executor heap and uses 60% of the rest (`spark.memory.fraction`) for execution and storage:
 
-```
+```text
 (1024 MB - 300 MB) x 0.6 = 434 MB per executor
 434 MB / 4 tasks at once = about 108 MB per task
 ```
