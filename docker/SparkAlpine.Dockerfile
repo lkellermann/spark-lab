@@ -6,7 +6,6 @@ ENV SCALA_VERSION=2.13
 ENV DELTA_SPARK_VERSION=3.3.2
 
 ENV PATH="/opt/spark/sbin:/opt/spark/bin:${PATH}"
-ENV SPARK_MASTER="spark://spark-master:7077"
 ENV SPARK_MASTER_HOST=spark-master
 ENV SPARK_MASTER_PORT=7077
 ENV SPARK_NO_DAEMONIZE=true
@@ -17,8 +16,7 @@ RUN mkdir -p ${SPARK_HOME} && apk update --no-cache && apk upgrade --no-cache \
     && apk add --no-cache \
         bash \
         curl \
-        openjdk11 \
-        rsync
+        openjdk11
 
 WORKDIR ${SPARK_HOME}
 
