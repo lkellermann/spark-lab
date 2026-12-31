@@ -65,8 +65,8 @@ tasks:
   image-if-missing:
     internal: true
     status:
-      # Older images do not have the Delta jars, nor what the monitoring needs.
-      - docker run --rm --entrypoint sh {{.IMAGE}} -c 'ls /opt/spark/jars/delta-spark_*.jar'
+      # Older images have another version of Spark, or no Delta jars.
+      - docker run --rm --entrypoint sh {{.IMAGE}} -c 'ls /opt/spark/jars/delta-spark_4.3_*.jar'
     cmds:
       - task: image-build
 
@@ -80,4 +80,4 @@ tasks:
   image-build:
     desc: Build the Docker images
     cmds:
-      - docker image build ./docker -f docker/SparkAlpine.Dockerfile -t {{.IMAGE}}
+      - docker image build ./docker -t {{.IMAGE}}

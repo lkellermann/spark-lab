@@ -2,7 +2,7 @@
 name: spark-lab
 
 x-spark: &spark
-  image: spark-lab-base:local # built from SparkAlpine.Dockerfile, see spark-driver
+  image: spark-lab-base:local # built from the Dockerfile, see spark-driver
   volumes:
     - ./lab/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
     - ./lab:/opt/spark/lab:ro
@@ -17,9 +17,7 @@ services:
   spark-driver:
     <<: *spark
     # Only here: the other services reuse the same image.
-    build:
-      context: .
-      dockerfile: SparkAlpine.Dockerfile
+    build: .
     entrypoint: ["start-master.sh"]
     environment:
       SPARK_MASTER_HOST: spark-driver
@@ -27,7 +25,7 @@ services:
     ports:
       - "127.0.0.1:9090:8080"
     healthcheck:
-      test: ["CMD", "curl", "-fs", "http://localhost:8080"]
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:8080"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -52,7 +50,7 @@ services:
     ports:
       - "127.0.0.1:18080:18080"
     healthcheck:
-      test: ["CMD", "curl", "-fs", "http://localhost:18080"]
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:18080"]
       interval: 2s
       timeout: 5s
       retries: 30

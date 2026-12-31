@@ -4,7 +4,7 @@
 
 Aprenda a encontrar e corrigir problemas de performance no Spark em um pequeno cluster que roda na sua própria máquina.
 
-Cada experimento simula um pipeline com um problema. Você o executa, procura a causa na Spark UI, tenta uma correção e depois compara com as soluções. O cluster usa `Spark 3.5.7` com `Delta Lake 3.3.2` no Docker, então não há custos de cloud.
+Cada experimento simula um pipeline com um problema. Você o executa, procura a causa na Spark UI, tenta uma correção e depois compara com as soluções. O cluster usa `Spark 4.3.0` com `Delta Lake 4.5.0` no Docker, então não há custos de cloud.
 
 Este repositório trata da análise de aplicações Spark. Ele **não** é um projeto de produto de dados, então não espere integrações, transformações complexas ou enriquecimento de dados.
 
@@ -23,7 +23,7 @@ task run EXP=spill-sort    # executa o problema, gerando os dados se necessário
 task down                  # para o cluster
 ```
 
-O primeiro `task up` demora mais, porque cria a imagem do Spark e baixa cerca de 1,5 GB.
+O primeiro `task up` demora mais, porque cria a imagem do Spark e baixa cerca de 1,8 GB.
 
 ## Resolva um experimento
 
@@ -36,6 +36,7 @@ Escolha um pelo problema relatado:
 | [data-layout](experiments/data-layout) | Um dashboard é rápido, o outro lê a tabela inteira |
 | [partition-pruning](experiments/partition-pruning) | O relatório de fevereiro lê o ano inteiro |
 | [useless-distinct](experiments/useless-distinct) | Copiar uma tabela demora muito mais do que lê-la |
+| [vectored-reads](experiments/vectored-reads) | O job lê milhões de linhas, mas o Spark mostra quase nenhum dado |
 
 Depois:
 
@@ -127,7 +128,7 @@ No Grafana, use os filtros no topo para escolher o driver ou um executor, o nív
 
 Copie [experiments/_template](experiments/_template) e adicione o experimento à tabela [acima](#resolva-um-experimento). O `task list` o encontra sozinho.
 
-Se você mudar o [Dockerfile](docker/SparkAlpine.Dockerfile) ou um arquivo que ele copia, crie a imagem de novo com `task image-build`.
+Se você mudar o [Dockerfile](docker/Dockerfile) ou um arquivo que ele copia, crie a imagem de novo com `task image-build`.
 
 ## Sobre o projeto
 

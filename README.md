@@ -4,7 +4,7 @@
 
 Learn to find and fix Spark performance problems on a small cluster that runs on your own machine.
 
-Each experiment simulates a pipeline with a problem. You run it, look for the cause in the Spark UI, try a fix, and then compare it with the solutions. The cluster runs `Spark 3.5.7` with `Delta Lake 3.3.2` in Docker, so there are no cloud costs.
+Each experiment simulates a pipeline with a problem. You run it, look for the cause in the Spark UI, try a fix, and then compare it with the solutions. The cluster runs `Spark 4.3.0` with `Delta Lake 4.5.0` in Docker, so there are no cloud costs.
 
 This repository is about analyzing Spark applications. It is **not** a data analytics project, so do not expect complex transformations or data enrichment.
 
@@ -23,7 +23,7 @@ task run EXP=spill-sort    # run the problem, generating its data if needed
 task down                  # stop the cluster
 ```
 
-The first `task up` takes longer, because it builds the Spark image and downloads about 1.5 GB.
+The first `task up` takes longer, because it builds the Spark image and downloads about 1.8 GB.
 
 ## Solve an experiment
 
@@ -36,6 +36,7 @@ Pick one by what was reported:
 | [data-layout](experiments/data-layout) | One dashboard is fast, the other one reads the whole table |
 | [partition-pruning](experiments/partition-pruning) | The February report reads the whole year |
 | [useless-distinct](experiments/useless-distinct) | Copying a table takes far longer than reading it |
+| [vectored-reads](experiments/vectored-reads) | The job reads millions of rows, but Spark says almost no data |
 
 Then:
 
@@ -127,7 +128,7 @@ In Grafana, use the filters at the top to choose the driver or an executor, the 
 
 Copy [experiments/_template](experiments/_template), and add the experiment to the table [above](#solve-an-experiment). `task list` finds it by itself.
 
-If you change the [Dockerfile](docker/SparkAlpine.Dockerfile) or a file that it copies, build the image again with `task image-build`.
+If you change the [Dockerfile](docker/Dockerfile) or a file that it copies, build the image again with `task image-build`.
 
 ## About this project
 
