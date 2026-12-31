@@ -53,9 +53,11 @@ ADD --chmod=644 --checksum=sha256:435bd201b5ea6b406efaa10e815d2744e4b438128aa83c
 ADD --chmod=644 --checksum=sha256:c096975a2ca97ccc9b4005aa5cce16c9ac3903139d340da6665b66ace67d7c36 \
     https://repo1.maven.org/maven2/io/delta/delta-storage/${DELTA_SPARK_VERSION}/delta-storage-${DELTA_SPARK_VERSION}.jar \
     ${SPARK_HOME}/jars/
+# NumPy and setuptools are for pyspark.ml. Spark 3.5 asks for numpy<2, but Python 3.13 needs 2.1 or later, so this is
+# the closest one. setuptools has the distutils module, which Python removed in 3.12.
 # PYTHONDONTWRITEBYTECODE is for pip, which would leave its own compiled files behind.
 RUN export PYTHONDONTWRITEBYTECODE=1 \
-    && pip3 install --no-cache-dir importlib_metadata \
+    && pip3 install --no-cache-dir importlib_metadata numpy==2.1.3 setuptools==80.9.0 \
     && pip3 install --no-cache-dir --no-deps delta-spark==${DELTA_SPARK_VERSION}
 
 COPY --chmod=777 ./spark-defaults.conf ./conf/spark-defaults.conf
