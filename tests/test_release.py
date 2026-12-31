@@ -136,13 +136,19 @@ def test_previous_tag():
     assert release.previous_tag(tags, (1, 2, 0)) == "v1.1.0"
 
 
-def test_reads_the_dockerfile_of_this_repository(request):
-    dockerfile = (request.config.rootpath / "docker/Dockerfile").read_text()
-    assert all(version[0].isdigit() for version in release.dependencies(dockerfile))
+def test_reads_the_files_of_this_repository(request):
+    docker = request.config.rootpath / "docker"
+    files = (docker / "Dockerfile").read_text() + (docker / "pom.xml").read_text()
+    assert all(version[0].isdigit() for version in release.dependencies(files))
 
 
-def test_refuses_a_dockerfile_without_versions():
-    with pytest.raises(SystemExit, match="does not have the versions"):
+def test_reads_the_candidates_from_before_the_pom():
+    dockerfile = "ARG SPARK_VERSION=4.3.0\nARG SCALA_VERSION=2.13\nARG DELTA_VERSION=4.5.0\n"
+    assert release.dependencies(dockerfile) == ("4.3.0", "4.5.0")
+
+
+def test_refuses_files_without_versions():
+    with pytest.raises(SystemExit, match="do not have the versions"):
         release.dependencies("ARG SPARK_VERSION=4.3.0\nFROM scratch\n")
 
 
@@ -156,10 +162,8 @@ class Repository:
         subprocess.run(["git", *args], cwd=self.path, check=True)
 
     def commit(self, subject, spark="4.3.0", delta="4.5.0"):
-        dockerfile = (
-            f"ARG SPARK_VERSION={spark}\nARG SCALA_VERSION=2.13\nARG DELTA_VERSION={delta}\n"
-        )
-        (self.path / "docker/Dockerfile").write_text(dockerfile)
+        (self.path / "docker/Dockerfile").write_text(f"ARG SPARK_VERSION={spark}\n")
+        (self.path / "docker/pom.xml").write_text(f"<delta.version>{delta}</delta.version>\n")
         self.git("add", ".")
         self.git("commit", "--quiet", "--allow-empty", "--message", subject)
 

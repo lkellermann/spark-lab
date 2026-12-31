@@ -1,8 +1,35 @@
 # One pull request a week for each group. It waits until a version is 7 days old, because a malicious one is usually found
 # before that. Security updates do not wait.
-# The base images are not here: a new version of Java or Python has to match other lines of the Dockerfile.
+# `task deps` lists every dependency, and the ones that nothing here updates.
+# The base images are not here: a new version of Java or Python has to match other lines of the Dockerfile. Spark is not
+# either, because Dependabot does not read the links of a Dockerfile, and each version needs a Delta Lake made for it.
 version: 2
+
+multi-ecosystem-groups:
+  # One pull request for both, because the jars and the Python package of Delta Lake have to be the same version.
+  image:
+    schedule:
+      interval: weekly
+
 updates:
+  # The jars of the image: Delta Lake and the OpenTelemetry agent
+  - package-ecosystem: maven
+    directory: /docker
+    patterns: ["*"]
+    multi-ecosystem-group: image
+    cooldown:
+      default-days: 7
+
+  # The Python packages of the image
+  - package-ecosystem: pip
+    directory: /docker
+    patterns: ["*"]
+    multi-ecosystem-group: image
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: importlib-metadata # delta-spark sets its latest version
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -23,6 +50,7 @@ updates:
       linters:
         patterns: ["*"]
 
+  # The tools to work on this repository
   - package-ecosystem: uv
     directory: /
     schedule:

@@ -165,13 +165,23 @@ You also need [uv](https://docs.astral.sh/uv/getting-started/installation/), whi
 | `task lint` | Checks every file, and fixes what it can |
 | `task scan` | Looks for known vulnerabilities in the image, building it if its files changed |
 | `task test EXP=<name>` | Runs every step of an experiment, to check that none fails |
-| `task release:test` | Tests the script that computes the [versions](#publish-a-version) |
+| `task release:test` | Tests the scripts that compute the [versions](#publish-a-version) and list the dependencies |
+| `task deps` | Lists what the lab [depends on](#update-the-dependencies), and which ones Dependabot does not update |
 
 The checks cover Python, Markdown, shell scripts, the Dockerfile, Docker Compose and GitHub Actions. Each pull request runs them too, and also builds the image, scans it and runs every experiment.
 
 The scan looks for known vulnerabilities, and fails on a critical one that has a fix. Update the package, or, if the vulnerability does not affect the lab, accept it in [.grype.yaml](.grype.yaml) with the reason. [SECURITY.md](SECURITY.md) explains the rules.
 
-The git hook runs the scan too, but only if you change the Dockerfile or `.grype.yaml`. It needs Docker and [Grype](https://github.com/anchore/grype#installation), whose database takes about 4 GB. To commit without it, use `SKIP=grype git commit`.
+The git hook runs the scan too, but only if you change `.grype.yaml` or what the image is made of: the Dockerfile, `pom.xml` or `requirements.txt`. It needs Docker and [Grype](https://github.com/anchore/grype#installation), whose database takes about 4 GB. To commit without it, use `SKIP=grype git commit`.
+
+## Update the dependencies
+
+Every week, [Dependabot](.github/dependabot.yml) opens pull requests with the new versions, and the CI runs every experiment with them. It only reads some files, so a link in the Dockerfile would be left out. Add a jar to [pom.xml](docker/pom.xml), and a Python package to [requirements.txt](docker/requirements.txt).
+
+`task deps` lists the ones to update by hand first, with the latest version of Spark, Task and uv. For another version of Spark, change these together:
+
+- **In the [Dockerfile](docker/Dockerfile):** `SPARK_VERSION`, the checksum of the download, and the version of Py4J in `PYTHONPATH`.
+- **In [pom.xml](docker/pom.xml):** the name of the `delta-spark` jar, which has the version of Spark that it is made for. If there is no jar for it yet, wait for the next Delta Lake.
 
 ## Publish a version
 

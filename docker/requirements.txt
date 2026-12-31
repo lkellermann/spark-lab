@@ -1,0 +1,10 @@
+# The Python packages of the image. The Dockerfile installs them with --no-deps, so each one that they need is here too.
+
+# The same version as delta.version in pom.xml. It also depends on pyspark, which already comes with Spark.
+delta-spark==4.5.0
+# For delta-spark, which does not accept a later version. It needs zipp.
+importlib_metadata==8.7.1
+zipp==4.1.2
+
+# For pyspark.ml
+numpy==2.6.0
