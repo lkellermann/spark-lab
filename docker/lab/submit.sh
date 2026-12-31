@@ -9,6 +9,8 @@ dir=/opt/spark/experiments/$exp
 ready=/opt/spark/data/$exp/.ready
 work=/opt/spark/work # executor-logs/
 
+source /opt/spark/lab/monitoring.sh
+
 if [ ! -f "$dir/$step.py" ]; then
   echo "Not found: experiments/$exp/$step.py" >&2
   if [ -d "$dir" ]; then
@@ -43,18 +45,7 @@ submit() {
   # Executors start in their own folder of executor-logs, where gc.log ends up.
   local driver_java="-Xlog:gc*:file=$logs/driver/gc.log:time,uptime,level,tags"
   local executor_java='-Xlog:gc*:file=gc.log:time,uptime,level,tags'
-  if [ "${MONITORING:-}" = true ]; then
-    local agent
-    agent="-javaagent:/opt/otel/agent.jar -Dotel.javaagent.configuration-file=/opt/otel/agent.properties"
-    # The counters of Spark, for tasks, spill and shuffle. otelcol.yaml picks the ones to keep.
-    agent+=" -Dotel.instrumentation.dropwizard-metrics.enabled=true"
-    args+=(--conf spark.plugins=TaskStats) # adds the numbers of the tasks, see plugin/TaskStats.java
-    driver_java+=" $agent -Dotel.service.name=spark-driver"
-    driver_java+=" -Dotel.resource.attributes=service.instance.id=$run,spark.run=$run,spark.process=driver"
-    executor_java+=" $agent -Dotel.service.name=spark-executor"
-    executor_java+=" -Dotel.resource.attributes=service.instance.id={{APP_ID}}/{{EXECUTOR_ID}}"
-    executor_java+=",spark.run=$run,spark.process=executor-{{EXECUTOR_ID}},spark.app.id={{APP_ID}}"
-  fi
+  add_monitoring "$run"
 
   # Show stdout and stderr, and keep a copy of each. With -i, Ctrl+C does not stop the copies
   # before the driver has written its last lines.

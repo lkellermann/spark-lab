@@ -55,10 +55,24 @@ Depois:
 | `task run EXP=<nome> STEP=<arquivo sem .py>` | Executa outra etapa, como uma solução |
 | `task run EXP=<nome> HOLD=true` | Mantém a aplicação ativa até você pressionar Enter |
 | `task clean EXP=<nome>` | Apaga os dados de um experimento |
+| `task sql` | Abre a [linha de comando do SQL](#use-sql) |
 | `task up` | Inicia o cluster, com 2 workers de 4 cores e 4 GB cada |
 | `task up WORKERS=3` | Inicia o cluster com mais workers |
 | `task up MONITORING=false` | Inicia o cluster sem o [Grafana](#monitore-com-o-grafana) |
 | `task down` | Para o cluster e mantém os dados, os logs e as métricas |
+
+### Use SQL
+
+O `task sql` abre a linha de comando do Spark SQL. Termine cada consulta com `;`. Para executar uma consulta só, ou para ler os dados de um experimento pelo caminho:
+
+```bash
+task sql -- -e 'SELECT count(*) FROM delta.`/opt/spark/data/data-layout/incidents`'
+```
+
+- **Tabelas:** as que você cria com um nome ficam em `data/warehouse`.
+- **Uma de cada vez:** só uma sessão pode ficar aberta. Ela usa todos os cores do cluster, então o `task run` espera até você sair dela.
+- **Saia com `exit;`:** fechar o terminal não encerra a sessão. Se isso acontecer, o `task sql` oferece encerrá-la.
+- **Monitoramento:** cada sessão é uma execução no Grafana, com o nome `spark-sql/<data>-<hora>`. Isso não funciona se você iniciar o `spark-sql` por conta própria dentro do container.
 
 ## Onde olhar
 
@@ -120,6 +134,7 @@ Cada execução grava os logs em `executor-logs/<aplicação>`, com ou sem o mon
 
 - **Durante a execução:** os logs do driver ficam em `executor-logs/running` até ela terminar.
 - **Se o driver falhar** antes de ter uma aplicação, eles vão para `executor-logs/not-started-<execução>`.
+- **Com o `task sql`:** não há a pasta `driver`, porque o driver só escreve no seu terminal. No Grafana, os painéis `stdout` e `stderr` ficam vazios, mas o `log4j` tem as tasks que falharam. Se o Spark rejeitar uma consulta antes de executá-la, por exemplo por causa do nome errado de uma coluna, o erro só aparece no seu terminal.
 - **Limpeza:** nada apaga os logs, nem o `task down`.
 
 No Grafana, use os filtros no topo para escolher o driver ou um executor, o nível do Log4j, ou um texto. O painel `stderr` não repete as linhas do Log4j. O botão de download à direita de cada painel salva as linhas que passam pelos filtros em texto, JSON ou CSV, até as últimas 5000. Para os logs completos, use os arquivos acima.

@@ -96,13 +96,13 @@ ADD --chmod=644 --checksum=sha256:0ac854e2f09da48419b2852c56cd850fa70d8776fd4569
 COPY --chmod=777 ./spark-defaults.conf ./conf/spark-defaults.conf
 COPY --chmod=777 ./entrypoint.sh ./entrypoint.sh
 
-# Does nothing until a JVM starts with -javaagent, see lab/submit.sh.
+# Does nothing until a JVM starts with -javaagent, see lab/monitoring.sh.
 ADD --chmod=755 --checksum=sha256:da44154cea128257779c8a782b9651fd7c0c6aa177cd3810f9a867ac8509555d \
     https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v2.34.0/opentelemetry-javaagent.jar \
     /opt/otel/agent.jar
 COPY --chmod=755 ./otel-agent.properties /opt/otel/agent.properties
 
-# Does nothing until spark.plugins names it, also in lab/submit.sh.
+# Does nothing until spark.plugins names it, also in lab/monitoring.sh.
 COPY --from=build /tmp/task-stats.jar ./jars/
 
 ENTRYPOINT [ "./entrypoint.sh" ]
