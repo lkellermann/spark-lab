@@ -200,8 +200,19 @@
         "w": 14,
         "h": 9
       },
-      "description": "Every run in the time range. Click one to zoom in on it and see its stages on the right. The Container filter does not change this table. Heap, GC, spill and shuffle are of the executors. Tasks are the ones that succeeded. Spill is what went to disk, shuffle is what was written. GC time % is the share of the task time, as in the Executors tab of the Spark UI, and turns red above 10%. The max columns are of the largest single task, as in the Max column of a stage. The duration includes the start of the driver JVM.",
+      "description": "Every run in the time range. Click one to zoom in on it and see its stages on the right, or click its App ID to open it in the History Server, a few seconds after it ends. The Container filter does not change this table. Heap, GC, spill and shuffle are of the executors. Tasks are the ones that succeeded. Spill is what went to disk, shuffle is what was written. GC time % is the share of the task time, as in the Executors tab of the Spark UI, and turns red above 10%. The max columns are of the largest single task, as in the Max column of a stage. The duration includes the start of the driver JVM.",
       "targets": [
+        {
+          "refId": "App",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (run, spark_app_id) (label_replace(last_over_time(target_info{spark_app_id!=\"\",spark_run=~\"$run\"}[$__range]), \"run\", \"$1\", \"spark_run\", \"(.+)\"))",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
         {
           "refId": "Start",
           "datasource": {
@@ -422,32 +433,35 @@
           "options": {
             "excludeByName": {
               "Time": true,
-              "Value #End": true
+              "Value #End": true,
+              "Value #App": true
             },
             "indexByName": {
               "run": 0,
-              "Value #Start": 1,
-              "Value #End": 2,
-              "Value #Duration": 3,
-              "Value #Executors": 4,
-              "Value #Tasks": 5,
-              "Value #Failed": 6,
-              "Value #Peak": 7,
-              "Value #Limit": 8,
-              "Value #GC": 9,
-              "Value #GCshare": 10,
-              "Value #GCs": 11,
-              "Value #Full": 12,
-              "Value #Spill": 13,
-              "Value #Shuffle": 14,
-              "Value #MaxIn": 15,
-              "Value #MaxOut": 16,
-              "Value #MaxRead": 17,
-              "Value #MaxWrite": 18,
-              "Value #Zoom": 19
+              "spark_app_id": 1,
+              "Value #Start": 2,
+              "Value #End": 3,
+              "Value #Duration": 4,
+              "Value #Executors": 5,
+              "Value #Tasks": 6,
+              "Value #Failed": 7,
+              "Value #Peak": 8,
+              "Value #Limit": 9,
+              "Value #GC": 10,
+              "Value #GCshare": 11,
+              "Value #GCs": 12,
+              "Value #Full": 13,
+              "Value #Spill": 14,
+              "Value #Shuffle": 15,
+              "Value #MaxIn": 16,
+              "Value #MaxOut": 17,
+              "Value #MaxRead": 18,
+              "Value #MaxWrite": 19,
+              "Value #Zoom": 20
             },
             "renameByName": {
               "run": "Run",
+              "spark_app_id": "App ID",
               "Value #Start": "Start",
               "Value #End": "End",
               "Value #Duration": "Duration",
@@ -496,6 +510,28 @@
                   {
                     "title": "Zoom in on this run",
                     "url": "/d/spark-lab?from=${__data.fields.Start.numeric}&to=${__data.fields.Zoom.numeric}&var-run=${__data.fields.Run}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "App ID"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 204
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open in the History Server",
+                    "url": "http://localhost:18080/history/${__value.raw}/jobs/",
+                    "targetBlank": true
                   }
                 ]
               }
