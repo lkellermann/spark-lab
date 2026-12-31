@@ -16,18 +16,22 @@ Este repositório trata da análise de aplicações Spark. Ele **não** é um pr
 
 Você precisa de:
 
-- [Docker Engine](https://docs.docker.com/engine/install/) e [Docker Compose](https://docs.docker.com/compose/), com cerca de 8 CPUs e 14 GB de memória para o Docker
+- [Git](https://git-scm.com/downloads)
+- [Docker Engine](https://docs.docker.com/engine/install/) e [Docker Compose](https://docs.docker.com/compose/), com cerca de 8 CPUs e 14 GB de memória para o Docker. No Mac, use o [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) ou o [Colima](https://github.com/abiosoft/colima), e configure neles as CPUs e a memória
+- Cerca de 15 GB livres em disco: 5 GB para as imagens e até 7 GB para os dados de todos os experimentos
 - [Task](https://taskfile.dev/), um executor de tarefas (alternativa ao Make)
 - De preferência, um sistema GNU/Linux ou outro do tipo Unix. Em outros sistemas, podem ser necessárias adaptações
 
 ```sh
+git clone https://github.com/lkellermann/spark-lab.git
+cd spark-lab
 task up                    # inicia o cluster
 task list                  # lista os experimentos
 task run EXP=spill-sort    # executa o problema, gerando os dados se necessário
 task down                  # para o cluster
 ```
 
-O primeiro `task up` demora mais, porque baixa a imagem do Spark, de cerca de 530 MB. Se não houver uma imagem publicada para os arquivos de `docker/`, ele cria uma e baixa cerca de 1,8 GB.
+O primeiro `task up` demora mais, porque baixa a imagem do Spark, de cerca de 530 MB, e a do [Grafana](#monitore-com-o-grafana), de cerca de 1 GB. Se não houver uma imagem publicada para os arquivos de `docker/`, ele cria uma e baixa cerca de 1,8 GB.
 
 ## Resolva um experimento
 
@@ -137,6 +141,7 @@ Cada execução grava os logs em `executor-logs/<aplicação>`, com ou sem o mon
 | `stderr` | Os logs do Spark, escritos pelo Log4j. Nos executors, também o que o código Python imprime dentro de uma task |
 | `gc.log` | O log de garbage collection da JVM |
 
+- **No terminal:** o `task run` não mostra as linhas `INFO` nem alguns avisos que toda execução tem. Os arquivos têm tudo.
 - **Durante a execução:** os logs do driver ficam em `executor-logs/running` até ela terminar.
 - **Se o driver falhar** antes de ter uma aplicação, eles vão para `executor-logs/not-started-<execução>`.
 - **Com o `task sql`:** não há a pasta `driver`, porque o driver só escreve no seu terminal. No Grafana, os painéis `stdout` e `stderr` ficam vazios, mas o `log4j` tem as tasks que falharam. Se o Spark rejeitar uma consulta antes de executá-la, por exemplo por causa do nome errado de uma coluna, o erro só aparece no seu terminal.

@@ -29,7 +29,7 @@ Write down your diagnosis before you go on.
 
 Two different changes solve this: one in the code, one in the cluster. Try your own in `problem.py` or `compute.conf`, run it again, and compare both runs in the [History Server](http://localhost:18080).
 
-It is fixed when the rows from question 4 are gone.
+It is fixed when the rows from question 4 are gone. If you changed the number of partitions and they are still there, compare it with the number of tasks that the stage really had.
 
 Then run the solutions, and read `SOLUTION.md`:
 

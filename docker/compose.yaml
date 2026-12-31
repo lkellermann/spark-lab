@@ -4,6 +4,7 @@ name: spark-lab
 x-spark: &spark
   # Built from the Dockerfile, see spark-driver. `task up VERSION=...` replaces it with a published one.
   image: ${SPARK_IMAGE:-spark-lab-base:local}
+  init: true # without it, the scripts ignore the signal to stop, and each container takes 10 seconds to do it
   volumes:
     - ./lab/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
     - ./lab:/opt/spark/lab:ro
@@ -44,6 +45,8 @@ services:
     depends_on:
       spark-driver:
         condition: service_healthy
+        # A new driver has another address, and workers can take minutes to find it. `task up MONITORING=false` makes one.
+        restart: true
 
   spark-history-server:
     <<: *spark
