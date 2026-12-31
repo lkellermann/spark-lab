@@ -131,6 +131,5 @@ Se você mudar o [Dockerfile](docker/SparkAlpine.Dockerfile) ou um arquivo que e
 
 ## Sobre o projeto
 
-- As imagens Docker que este projeto fornecia agora são mantidas no [spark-compose](https://github.com/leandroasaservice/spark-compose). O laboratório não precisa delas, porque cria a própria imagem.
 - Os primeiros experimentos usavam um dataset de 24 GB e outro cluster. Eles estão na tag [`spark-apps-archive`](https://github.com/lkellermann/spark-lab/tree/spark-apps-archive/spark-apps).
 - Referência: [Setting up a Spark standalone cluster on Docker in layman terms](https://medium.com/@MarinAgli1/setting-up-a-spark-standalone-cluster-on-docker-in-layman-terms-8cbdc9fdd14b)
