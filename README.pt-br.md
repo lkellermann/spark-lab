@@ -122,4 +122,4 @@ Para atualizar as dependências ou publicar uma versão, veja [docs/maintaining.
 
 ## Licença
 
-[Apache License 2.0](LICENSE), em inglês. A imagem também tem o Spark, o Delta Lake e outros softwares, cada um com a sua própria licença.
+Copyright 2024-2026 Leandro Kellermann de Oliveira. Licenciado sob a [Apache License 2.0](LICENSE), em inglês. A imagem também tem o Spark, o Delta Lake e outros softwares, cada um com a sua própria licença.
