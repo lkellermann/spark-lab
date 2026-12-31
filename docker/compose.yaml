@@ -21,7 +21,7 @@ services:
     entrypoint: ["start-master.sh"]
     environment:
       SPARK_MASTER_HOST: spark-driver
-      MONITORING: ${MONITORING:-false} # read by submit.sh
+      MONITORING: ${MONITORING:-false} # read by lab/monitoring.sh
     ports:
       - "127.0.0.1:9090:8080"
     healthcheck:

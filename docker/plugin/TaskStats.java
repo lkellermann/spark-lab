@@ -24,7 +24,7 @@ import org.apache.spark.scheduler.SparkListener;
 import org.apache.spark.scheduler.SparkListenerTaskEnd;
 
 /**
- * Task numbers of the Spark UI for the monitoring, updated when each task ends. submit.sh turns it on.
+ * Task numbers of the Spark UI for the monitoring, updated when each task ends. monitoring.sh turns it on.
  * Spark also counts succeeded and failed tasks (spark.metrics.appStatusSource.enabled), but only when a job ends,
  * and it has no metric for the size of single tasks.
  */
