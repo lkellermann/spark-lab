@@ -89,6 +89,18 @@ jobs:
       CANDIDATE: ${{ needs.check.outputs.candidate }}
       FINAL: ${{ needs.check.outputs.final }}
     steps:
+      # It is the same image, so it has the same packages. This goes first, to stop before publishing if one is missing.
+      - name: Get the lists of packages (SBOM) of the candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for arch in amd64 arm64; do
+            gh release download "$CANDIDATE" --pattern "sbom-$arch.spdx.json" || {
+              echo "::error::The release of $CANDIDATE has no sbom-$arch.spdx.json. Create another candidate with 'task release:rc'."
+              exit 1
+            }
+          done
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
@@ -116,7 +128,8 @@ jobs:
           TITLE: ${{ needs.check.outputs.title }}
           PREVIOUS: ${{ needs.check.outputs.previous }}
         run: |
-          gh release create "$FINAL" --target "$COMMIT" --title "$TITLE" \
+          gh release create "$FINAL" sbom-amd64.spdx.json sbom-arm64.spdx.json \
+            --target "$COMMIT" --title "$TITLE" \
             --generate-notes --notes-start-tag "$PREVIOUS" \
-            --notes "Image: \`$IMAGE:${FINAL#v}\`, for Intel/AMD and ARM."
+            --notes "Image: \`$IMAGE:${FINAL#v}\`, for Intel/AMD and ARM. The \`sbom\` files list its packages."
           echo "::notice::Released $FINAL from $CANDIDATE."
