@@ -1,64 +1,97 @@
-# What both the build and the image need.
-FROM python:3.13.0-alpine3.20 AS base
+# The last stage is the image: Java, Python and Spark on a few packages of Wolfi, a small Linux made for containers that
+# keeps known vulnerabilities low. It has no package manager. The other stages only prepare what it copies.
+ARG SPARK_VERSION=4.3.0
+ARG SCALA_VERSION=2.13
+ARG DELTA_VERSION=4.5.0
 
-ENV SPARK_VERSION=3.5.7
-ENV SPARK_HOME="/opt/spark"
-ENV SCALA_VERSION=2.13
-ENV DELTA_SPARK_VERSION=3.3.2
 
-ENV PATH="/opt/spark/sbin:/opt/spark/bin:${PATH}"
+FROM eclipse-temurin:21-jdk AS build
+
+ARG SPARK_VERSION
+
+# The modules of the JRE that a server can use, and jdk.jcmd, because jmap and jstack help to look into a running JVM.
+RUN jlink --output /java --strip-debug --no-header-files --no-man-pages --generate-cds-archive --add-modules \
+java.se,jdk.charsets,jdk.crypto.cryptoki,jdk.crypto.ec,jdk.httpserver,jdk.incubator.vector,jdk.jcmd,jdk.jdwp.agent,\
+jdk.jfr,jdk.localedata,jdk.management,jdk.management.agent,jdk.naming.dns,jdk.net,jdk.nio.mapmode,jdk.security.auth,\
+jdk.security.jgss,jdk.unsupported,jdk.zipfs
+
+ADD https://archive.apache.org/dist/spark/spark-${SPARK_VERSION}/spark-${SPARK_VERSION}-bin-hadoop3.tgz /tmp/spark.tgz
+
+# Without SparkR, the samples and their data, the docs and tests of PySpark, the shuffle service for YARN clusters,
+# and the Scala shell of Spark Connect. The jars of Hive stay, because the spark-sql command needs them.
+RUN mkdir /opt/spark && cd /opt/spark \
+    && tar xzf /tmp/spark.tgz --no-same-owner --strip-components 1 \
+    && rm -r R examples data python/docs yarn jars/connect-repl \
+    && find python -type d -name tests -prune -exec rm -r {} + \
+    && chmod u+x sbin/* bin/*
+
+COPY ./plugin/TaskStats.java /tmp/task-stats/
+RUN javac -cp "/opt/spark/jars/*" -d /tmp/task-stats/classes /tmp/task-stats/TaskStats.java \
+    && jar cf /tmp/task-stats.jar -C /tmp/task-stats/classes .
+
+
+# The same version of Python as in the wolfi stage, which has no pip.
+FROM python:3.13-slim AS python-packages
+
+ARG DELTA_VERSION
+
+# NumPy is for pyspark.ml. delta-spark needs importlib_metadata, up to this version. It also depends on pyspark, which
+# is Spark once more. With --no-deps, the pyspark that comes with Spark is the only one.
+RUN pip3 install --no-cache-dir --no-compile --target /packages importlib_metadata==8.7.1 numpy==2.6.0 \
+    && pip3 install --no-cache-dir --no-compile --target /packages --no-deps delta-spark==${DELTA_VERSION}
+
+
+# The packages go into an empty folder, and only that folder reaches the image. Wolfi has no fixed releases: to get the
+# latest security fixes, build with `--no-cache-filter wolfi`, which does not download Spark again.
+# Spark needs bash and the small commands of BusyBox: its scripts are shell scripts, and Hadoop calls chmod and ls when
+# it writes local files. The full variant of BusyBox also has wget, for the health checks in compose.yaml.
+FROM cgr.dev/chainguard/wolfi-base AS wolfi
+
+RUN apk add --no-cache --initdb --root /rootfs \
+    --keys-dir /etc/apk/keys --repositories-file /etc/apk/repositories \
+    bash busybox-full ca-certificates-bundle python-3.13 tzdata wolfi-baselayout
+
+
+FROM scratch AS spark-base
+
+ARG SCALA_VERSION
+ARG DELTA_VERSION
+
+# Without it, Java replaces accented letters in what it prints.
+ENV LANG=C.UTF-8
+ENV JAVA_HOME=/opt/java
+ENV SPARK_HOME=/opt/spark
+ENV PATH="${SPARK_HOME}/sbin:${SPARK_HOME}/bin:${JAVA_HOME}/bin:${PATH}"
 ENV SPARK_MASTER_HOST=spark-master
 ENV SPARK_MASTER_PORT=7077
 ENV SPARK_NO_DAEMONIZE=true
 ENV PYSPARK_PYTHON=python3
-ENV PYTHONPATH=$SPARK_HOME/python:$SPARK_HOME/python/lib/py4j-0.10.9.7-src.zip
+ENV PYTHONPATH=$SPARK_HOME/python:$SPARK_HOME/python/lib/py4j-0.10.9.9-src.zip
 
-# The JDK and not only the JRE: the build needs javac, and jmap and jstack help to look into a running JVM.
-# The jmods are only for building other Java runtimes with jlink.
-RUN mkdir -p ${SPARK_HOME} && apk update --no-cache && apk upgrade --no-cache \
-    && apk add --no-cache \
-        bash \
-        curl \
-        openjdk11-jdk \
-    && rm -r /usr/lib/jvm/java-11-openjdk/jmods
+COPY --from=wolfi /rootfs /
+COPY --from=build /java /opt/java
+COPY --from=python-packages /packages /usr/lib/python3.13/site-packages
+COPY --from=build /opt/spark /opt/spark
 
 WORKDIR ${SPARK_HOME}
 
-
-# Only what the last stage copies from here ends up in the image.
-FROM base AS build
-
-ADD https://archive.apache.org/dist/spark/spark-${SPARK_VERSION}/spark-${SPARK_VERSION}-bin-hadoop3-scala${SCALA_VERSION}.tgz /tmp/spark.tgz
-
-# Without SparkR, the samples and their data, the Python docs, and the shuffle service for YARN clusters.
-RUN tar xzf /tmp/spark.tgz --directory ${SPARK_HOME} --strip-components 1 \
-    && rm -r R examples data python/docs yarn \
-    && chmod u+x ${SPARK_HOME}/sbin/* \
-    && chmod u+x ${SPARK_HOME}/bin/*
-
-COPY ./plugin/TaskStats.java /tmp/task-stats/
-RUN javac -cp "${SPARK_HOME}/jars/*" -d /tmp/task-stats/classes /tmp/task-stats/TaskStats.java \
-    && jar cf /tmp/task-stats.jar -C /tmp/task-stats/classes .
-
-
-FROM base AS spark-base
-
-COPY --from=build ${SPARK_HOME} ${SPARK_HOME}
-
-# Delta Lake: the jars and its Python package. The package depends on pyspark, which is Spark once more.
-# With --no-deps, the pyspark that comes with Spark is the only one.
-ADD --chmod=644 --checksum=sha256:435bd201b5ea6b406efaa10e815d2744e4b438128aa83c10e4b8b553f4f0ff3e \
-    https://repo1.maven.org/maven2/io/delta/delta-spark_${SCALA_VERSION}/${DELTA_SPARK_VERSION}/delta-spark_${SCALA_VERSION}-${DELTA_SPARK_VERSION}.jar \
-    ${SPARK_HOME}/jars/
-ADD --chmod=644 --checksum=sha256:c096975a2ca97ccc9b4005aa5cce16c9ac3903139d340da6665b66ace67d7c36 \
-    https://repo1.maven.org/maven2/io/delta/delta-storage/${DELTA_SPARK_VERSION}/delta-storage-${DELTA_SPARK_VERSION}.jar \
-    ${SPARK_HOME}/jars/
-# NumPy and setuptools are for pyspark.ml. Spark 3.5 asks for numpy<2, but Python 3.13 needs 2.1 or later, so this is
-# the closest one. setuptools has the distutils module, which Python removed in 3.12.
-# PYTHONDONTWRITEBYTECODE is for pip, which would leave its own compiled files behind.
-RUN export PYTHONDONTWRITEBYTECODE=1 \
-    && pip3 install --no-cache-dir importlib_metadata numpy==2.1.3 setuptools==80.9.0 \
-    && pip3 install --no-cache-dir --no-deps delta-spark==${DELTA_SPARK_VERSION}
+# Delta Lake. The 4.3 in the name of the first jar is the version of Spark that it is built for.
+# It uses the three delta-kernel jars, but does not contain them.
+ADD --chmod=644 --checksum=sha256:2b764b00df8992ed9443aa7bd2a22c8de3ac09678ffa5b64875fa5f7fbbe8f14 \
+    https://repo1.maven.org/maven2/io/delta/delta-spark_4.3_${SCALA_VERSION}/${DELTA_VERSION}/delta-spark_4.3_${SCALA_VERSION}-${DELTA_VERSION}.jar \
+    ./jars/
+ADD --chmod=644 --checksum=sha256:995fb0ddb2b4bcbde287abe5094d75fb460df5b3e343e2a7bb2accd6b838a25e \
+    https://repo1.maven.org/maven2/io/delta/delta-storage/${DELTA_VERSION}/delta-storage-${DELTA_VERSION}.jar \
+    ./jars/
+ADD --chmod=644 --checksum=sha256:d691474c217718b14bcfcbd9c9dea93fea5f42dff8b660db9a523dcff5c9488f \
+    https://repo1.maven.org/maven2/io/delta/delta-kernel-api/${DELTA_VERSION}/delta-kernel-api-${DELTA_VERSION}.jar \
+    ./jars/
+ADD --chmod=644 --checksum=sha256:bce0b1bd18f23084608814d0ad899abc1d8665a31e878796d12339a486c05514 \
+    https://repo1.maven.org/maven2/io/delta/delta-kernel-defaults/${DELTA_VERSION}/delta-kernel-defaults-${DELTA_VERSION}.jar \
+    ./jars/
+ADD --chmod=644 --checksum=sha256:0ac854e2f09da48419b2852c56cd850fa70d8776fd45693b8174a95eb79f8044 \
+    https://repo1.maven.org/maven2/io/delta/delta-kernel-unitycatalog/${DELTA_VERSION}/delta-kernel-unitycatalog-${DELTA_VERSION}.jar \
+    ./jars/
 
 COPY --chmod=777 ./spark-defaults.conf ./conf/spark-defaults.conf
 COPY --chmod=777 ./entrypoint.sh ./entrypoint.sh
@@ -70,6 +103,6 @@ ADD --chmod=755 --checksum=sha256:da44154cea128257779c8a782b9651fd7c0c6aa177cd38
 COPY --chmod=755 ./otel-agent.properties /opt/otel/agent.properties
 
 # Does nothing until spark.plugins names it, also in lab/submit.sh.
-COPY --from=build /tmp/task-stats.jar ${SPARK_HOME}/jars/
+COPY --from=build /tmp/task-stats.jar ./jars/
 
 ENTRYPOINT [ "./entrypoint.sh" ]

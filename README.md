@@ -4,7 +4,7 @@
 
 Learn to find and fix Spark performance problems on a small cluster that runs on your own machine.
 
-Each experiment simulates a pipeline with a problem. You run it, look for the cause in the Spark UI, try a fix, and then compare it with the solutions. The cluster runs `Spark 3.5.7` with `Delta Lake 3.3.2` in Docker, so there are no cloud costs.
+Each experiment simulates a pipeline with a problem. You run it, look for the cause in the Spark UI, try a fix, and then compare it with the solutions. The cluster runs `Spark 4.3.0` with `Delta Lake 4.5.0` in Docker, so there are no cloud costs.
 
 This repository is about analyzing Spark applications. It is **not** a data analytics project, so do not expect complex transformations or data enrichment.
 
@@ -23,7 +23,7 @@ task run EXP=spill-sort    # run the problem, generating its data if needed
 task down                  # stop the cluster
 ```
 
-The first `task up` takes longer, because it builds the Spark image and downloads about 1.5 GB.
+The first `task up` takes longer, because it builds the Spark image and downloads about 1.8 GB.
 
 ## Solve an experiment
 
