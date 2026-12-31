@@ -39,7 +39,7 @@ receivers:
       - type: recombine
         combine_field: body
         source_identifier: attributes["log.file.path"]
-        is_first_entry: 'body matches "^\\S" and not (body matches "^(Caused by: |[\\w.$]+(Exception|Error)\\b)")'
+        is_first_entry: 'body matches "^\\S" and not (body matches "^(Caused by: |Driver stacktrace:|[\\w.$]+(Exception|Error)\\b)")'
         force_flush_period: 1s
       # Log4j also writes to stderr, but its lines already come from the Java agent.
       - type: filter
