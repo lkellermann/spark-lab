@@ -2,7 +2,7 @@
 
 ## Report a vulnerability
 
-Use [Report a vulnerability](https://github.com/lkellermann/spark-lab/security/advisories/new), which only the maintainer can see. Please do not open a public issue for it.
+Use [Report a vulnerability](https://github.com/lkellermann/spark-lab/security/advisories/new), which only the maintainer can see. Please do not open a public issue for it: others could use the problem before there is a fix.
 
 Only the latest version gets fixes.
 
