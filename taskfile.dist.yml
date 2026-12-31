@@ -47,6 +47,13 @@ tasks:
     cmds:
       - '{{.LAB}} exec -e HOLD={{.HOLD | default "" | shellQuote}} spark-driver ./lab/submit.sh {{shellQuote .EXP}} {{.STEP | default "problem" | shellQuote}}'
 
+  sql:
+    desc: "Open the spark-sql command line. Usage: task sql [-- -e 'SHOW TABLES']"
+    silent: true
+    interactive: true
+    cmds:
+      - '{{.LAB}} exec spark-driver ./lab/sql.sh {{.CLI_ARGS}}'
+
   clean:
     desc: "Delete the data of an experiment. Usage: task clean EXP=spill-sort"
     silent: true
