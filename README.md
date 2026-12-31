@@ -17,23 +17,31 @@ This repository is about analyzing Spark applications. It is **not** a data anal
 You need:
 
 - [Git](https://git-scm.com/downloads), which `task up` uses even if you do not clone the repository
-- [Docker Engine](https://docs.docker.com/engine/install/) and [Docker Compose](https://docs.docker.com/compose/), with about 8 CPUs and 14 GB of memory for Docker. On a Mac, use [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) or [Colima](https://github.com/abiosoft/colima), and set the CPUs and the memory there
+- [Docker Engine](https://docs.docker.com/engine/install/) and [Docker Compose](https://docs.docker.com/compose/), with about 8 CPUs and 14 GB of memory for Docker. On a Mac, use [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/), and set them there, or [Colima](https://github.com/abiosoft/colima), and start it with `colima start --cpus 8 --memory 16`, because it only uses 2 CPUs and 2 GB by default
 - About 15 GB of free disk space: 5 GB for the images, and up to 7 GB for the data of all the experiments
 - [Task](https://taskfile.dev/), a task runner (alternative to Make)
 - A Unix-like environment, which is highly recommended
 
-Download **Source code (zip)** from the [latest release](../../releases/latest), unpack it, and open a terminal in its folder:
+Download the [latest release](../../releases/latest) to a folder that Docker can see, such as one inside your home folder:
 
 ```sh
-task up                    # start the cluster
-task list                  # see the experiments
-task run EXP=spill-sort    # run the problem, generating its data if needed
-task down                  # stop the cluster
+curl -fsSL https://github.com/lkellermann/spark-lab/releases/latest/download/spark-lab.tar.gz | tar -xz
 ```
+
+It creates a folder with the version in its name, such as `spark-lab-1.0.0`. Open a terminal in it, start the cluster, and run the problem of an experiment, which generates its data first:
+
+```sh
+task up
+task list
+task run EXP=spill-sort
+```
+
+When you finish, stop the cluster with `task down`.
 
 The first `task up` takes longer, because it downloads the Spark image, of about 530 MB, and the one of [Grafana](docs/monitoring.md), of about 1 GB. If you change the files in `docker/`, the next one builds the image, and downloads about 1.8 GB.
 
-- **To update,** download the new release to another folder. Each folder has its own data and logs, so delete the old one when you no longer need it.
+- **To get a specific [version](../../releases),** use its address in the same command, such as `https://github.com/lkellermann/spark-lab/releases/download/v1.0.0/spark-lab.tar.gz`.
+- **To update,** download the latest release again. Each version has its own folder, with its own data and logs, so delete the old one when you no longer need it. If you already have that version, the command replaces your changes to its files.
 - **To change the lab itself,** clone the repository instead. See [CONTRIBUTING.md](CONTRIBUTING.md#propose-a-change).
 
 ## Solve an experiment
@@ -55,7 +63,7 @@ Then:
 2. **Run** the problem with `task run EXP=<name>`.
 3. **Investigate** in the Spark UI, from the links printed by the run.
 4. **Fix** it in `problem.py` or `compute.conf`, run it again, and compare both runs in the [History Server](http://localhost:18080).
-5. **Compare** with the solutions. Run them with `STEP`, and leave `SOLUTION.md` for last, because it has the answers.
+5. **Compare** with the solutions. Run them with `STEP`, and leave `SOLUTION.md` for last, because it has the answers. Your times will be different, see [Compare your numbers](#compare-your-numbers).
 
 ### Commands
 
@@ -78,11 +86,11 @@ Then:
 `task sql` opens the command line of Spark SQL. End each query with `;`. To run a single query, or to read the data of an experiment by its path:
 
 ```bash
-task sql -- -e 'SELECT count(*) FROM delta.`/opt/spark/data/data-layout/incidents`'
+task sql -- 'SELECT count(*) FROM delta.`/opt/spark/data/data-layout/incidents`'
 ```
 
 - **Tables:** the ones you create by name are kept in `data/warehouse`.
-- **One at a time:** only one session can be open. It uses all the cores of the cluster, so `task run` waits until you leave it.
+- **One at a time:** only one session can be open. It uses all the cores of the cluster, so `task run` says that it is waiting, and starts when you leave the session.
 - **Leave with `exit;`:** closing the terminal does not end the session. If that happens, `task sql` offers to stop it.
 
 ## Where to look
@@ -108,6 +116,25 @@ Grafana starts with the cluster. It uses about 600 MB of memory and adds about 2
 | Spark UI of a finished job | History Server |
 | Notebook | `problem.py` and the other steps, in the Databricks notebook source format |
 | Spark config of the cluster | `compute.conf`, or `<step>.conf` for a single step |
+
+### Compare your numbers
+
+Each `SOLUTION.md` has the numbers of a run on the default cluster:
+
+- **Rows, partitions, input and shuffle** should be about the same on any machine.
+- **Spill, cached partitions and the files left by `OPTIMIZE`** can change in each run.
+- **Times** depend on the machine, so only compare the ones of your own runs.
+
+They come from this machine:
+
+| Part | Reference |
+|---|---|
+| Computer | MacBook Pro with an Apple M3 Max and 48 GB of memory, macOS 27.2 |
+| Virtual machine | Colima 0.10.3, with 8 CPUs, 16 GB, `vz` and `virtiofs` |
+| Docker | Engine 29.5.2, on ARM |
+| Cluster | The one of `task up`, with 2 workers of 4 cores and 4 GB each, and Grafana on |
+
+To create the same virtual machine, use `colima start --cpus 8 --memory 16 --vm-type vz --mount-type virtiofs`. The data is in a folder of the Mac that Colima shares, and the spill and the shuffle are in the disk of the virtual machine.
 
 ## Contribute
 

@@ -34,10 +34,10 @@ Prefer the second one in production. The alert wanted to know if readings are mi
 
 ## Expected numbers
 
-Measured on the default cluster. The input is the one of the stage that reads the table.
+Measured on the [reference machine](../../README.md#compare-your-numbers). The input is the one of the stage that reads the table.
 
 | Step | Input | Records | Size of the files in the scan | Total task time | Query duration |
 |---|---|---|---|---|---|
-| `problem` | 103 KB | 8,000,000 | 970 MB | 10 s | 2.9 s |
-| `solution_1_vectored_io_off` | 197 MB | 8,000,000 | 970 MB | 10 s | 3.1 s |
-| `solution_2_check_rows` | 103 KB | 8,000,000 | 970 MB | 11 s | 3.2 s |
+| `problem` | 103 KB | 8,000,000 | 970 MB | 9 s | 2.5 s |
+| `solution_1_vectored_io_off` | 197 MB | 8,000,000 | 970 MB | 9 s | 2.6 s |
+| `solution_2_check_rows` | 103 KB | 8,000,000 | 970 MB | 10 s | 2.7 s |

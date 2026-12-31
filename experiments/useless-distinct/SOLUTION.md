@@ -26,11 +26,13 @@
 
 ## Expected numbers
 
-Measured on the default cluster. The values are the sum of all stages.
+Measured on the [reference machine](../../README.md#compare-your-numbers). The values are the sum of all stages.
 
 | Step | Shuffle write | Spill (memory) | Spill (disk) | Total task time | Query duration |
 |---|---|---|---|---|---|
-| `problem` | 774 MB | 2432 MB | 1284 MB | 58 s | 9.3 s |
-| `dropDuplicates(["payment_id"])` | 796 MB | 1424 MB | 1032 MB | 44 s | 7.3 s |
-| `check_duplicates` | 54 MB | 1636 MB | 148 MB | 32 s | 5.7 s |
-| `solution_1_no_distinct` | 0 | 0 | 0 | 10 s | 2.3 s |
+| `problem` | 774 MB | 2896 MB | 1532 MB | 57 s | 8.8 s |
+| `dropDuplicates(["payment_id"])` | 796 MB | 1424 MB | 1032 MB | 44 s | 7.1 s |
+| `check_duplicates` | 54 MB | 1636 MB | 148 MB | 30 s | 5.2 s |
+| `solution_1_no_distinct` | 0 | 0 | 0 | 9 s | 2.1 s |
+
+The spill of `problem` changes between runs. In three of them, it was 2432, 2548 and 2896 MB in memory, and 1284, 1346 and 1532 MB on disk. The shuffle was always the same.

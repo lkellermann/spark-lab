@@ -17,23 +17,31 @@ Este repositório trata da análise de aplicações Spark. Ele **não** é um pr
 Você precisa de:
 
 - [Git](https://git-scm.com/downloads), que o `task up` usa mesmo se você não clonar o repositório
-- [Docker Engine](https://docs.docker.com/engine/install/) e [Docker Compose](https://docs.docker.com/compose/), com cerca de 8 CPUs e 14 GB de memória para o Docker. No Mac, use o [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) ou o [Colima](https://github.com/abiosoft/colima), e configure neles as CPUs e a memória
+- [Docker Engine](https://docs.docker.com/engine/install/) e [Docker Compose](https://docs.docker.com/compose/), com cerca de 8 CPUs e 14 GB de memória para o Docker. No Mac, use o [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/), e configure as duas nele, ou o [Colima](https://github.com/abiosoft/colima), e inicie-o com `colima start --cpus 8 --memory 16`, porque por padrão ele só usa 2 CPUs e 2 GB
 - Cerca de 15 GB livres em disco: 5 GB para as imagens e até 7 GB para os dados de todos os experimentos
 - [Task](https://taskfile.dev/), um executor de tarefas (alternativa ao Make)
 - De preferência, um sistema GNU/Linux ou outro do tipo Unix. Em outros sistemas, podem ser necessárias adaptações
 
-Baixe o **Source code (zip)** da [última release](../../releases/latest), descompacte-o e abra um terminal na pasta dele:
+Baixe a [última release](../../releases/latest) em uma pasta que o Docker consiga ver, como uma dentro da sua pasta de usuário:
 
 ```sh
-task up                    # inicia o cluster
-task list                  # lista os experimentos
-task run EXP=spill-sort    # executa o problema, gerando os dados se necessário
-task down                  # para o cluster
+curl -fsSL https://github.com/lkellermann/spark-lab/releases/latest/download/spark-lab.tar.gz | tar -xz
 ```
+
+Isso cria uma pasta com a versão no nome, como `spark-lab-1.0.0`. Abra um terminal nela, inicie o cluster e execute o problema de um experimento, que antes gera os dados dele:
+
+```sh
+task up
+task list
+task run EXP=spill-sort
+```
+
+Quando terminar, pare o cluster com `task down`.
 
 O primeiro `task up` demora mais, porque baixa a imagem do Spark, de cerca de 530 MB, e a do [Grafana](docs/monitoring.pt-br.md), de cerca de 1 GB. Se você mudar os arquivos de `docker/`, o próximo cria a imagem e baixa cerca de 1,8 GB.
 
-- **Para atualizar,** baixe a nova release em outra pasta. Cada pasta tem os seus próprios dados e logs, então apague a antiga quando não precisar mais dela.
+- **Para baixar uma [versão](../../releases) específica,** use o endereço dela no mesmo comando, como `https://github.com/lkellermann/spark-lab/releases/download/v1.0.0/spark-lab.tar.gz`.
+- **Para atualizar,** baixe a última release de novo. Cada versão tem a sua própria pasta, com os seus próprios dados e logs, então apague a antiga quando não precisar mais dela. Se você já tiver essa versão, o comando substitui as suas mudanças nos arquivos dela.
 - **Para mudar o próprio lab,** clone o repositório. Veja o [CONTRIBUTING.pt-br.md](CONTRIBUTING.pt-br.md#proponha-uma-mudança).
 
 ## Resolva um experimento
@@ -55,7 +63,7 @@ Depois:
 2. **Execute** o problema com `task run EXP=<nome>`.
 3. **Investigue** na Spark UI, pelos links que a execução mostra.
 4. **Corrija** em `problem.py` ou `compute.conf`, execute de novo e compare as duas execuções no [History Server](http://localhost:18080).
-5. **Compare** com as soluções. Execute-as com `STEP` e deixe o `SOLUTION.md` para o final, porque ele tem as respostas.
+5. **Compare** com as soluções. Execute-as com `STEP` e deixe o `SOLUTION.md` para o final, porque ele tem as respostas. Os seus tempos serão diferentes, veja [Compare os seus números](#compare-os-seus-números).
 
 ### Comandos
 
@@ -78,11 +86,11 @@ Depois:
 O `task sql` abre a linha de comando do Spark SQL. Termine cada consulta com `;`. Para executar uma consulta só, ou para ler os dados de um experimento pelo caminho:
 
 ```bash
-task sql -- -e 'SELECT count(*) FROM delta.`/opt/spark/data/data-layout/incidents`'
+task sql -- 'SELECT count(*) FROM delta.`/opt/spark/data/data-layout/incidents`'
 ```
 
 - **Tabelas:** as que você cria com um nome ficam em `data/warehouse`.
-- **Uma de cada vez:** só uma sessão pode ficar aberta. Ela usa todos os cores do cluster, então o `task run` espera até você sair dela.
+- **Uma de cada vez:** só uma sessão pode ficar aberta. Ela usa todos os cores do cluster, então o `task run` avisa que está esperando e começa quando você sai da sessão.
 - **Saia com `exit;`:** fechar o terminal não encerra a sessão. Se isso acontecer, o `task sql` oferece encerrá-la.
 
 ## Onde olhar
@@ -108,6 +116,25 @@ O Grafana inicia junto com o cluster. Ele usa cerca de 600 MB de memória e acre
 | Spark UI de um job finalizado | History Server |
 | Notebook | `problem.py` e as outras etapas, no formato de notebook do Databricks |
 | Spark config do cluster | `compute.conf`, ou `<etapa>.conf` para uma única etapa |
+
+### Compare os seus números
+
+Cada `SOLUTION.md` tem os números de uma execução no cluster padrão:
+
+- **Linhas, partições, input e shuffle** devem ser quase iguais em qualquer máquina.
+- **O spill, as partições em cache e os arquivos deixados pelo `OPTIMIZE`** podem mudar a cada execução.
+- **Os tempos** dependem da máquina, então só compare os das suas próprias execuções.
+
+Eles vêm desta máquina:
+
+| Parte | Referência |
+|---|---|
+| Computador | MacBook Pro com um Apple M3 Max e 48 GB de memória, macOS 27.2 |
+| Máquina virtual | Colima 0.10.3, com 8 CPUs, 16 GB, `vz` e `virtiofs` |
+| Docker | Engine 29.5.2, em ARM |
+| Cluster | O do `task up`, com 2 workers de 4 cores e 4 GB cada, e com o Grafana |
+
+Para criar a mesma máquina virtual, use `colima start --cpus 8 --memory 16 --vm-type vz --mount-type virtiofs`. Os dados ficam em uma pasta do Mac que o Colima compartilha, e o spill e o shuffle ficam no disco da máquina virtual.
 
 ## Contribua
 

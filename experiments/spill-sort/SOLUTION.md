@@ -41,13 +41,13 @@ To see it, remove the second setting and look for *AQEShuffleRead* in the SQL ta
 
 ## Expected numbers
 
-Measured on the default cluster. All values are from the last stage.
+Measured on the [reference machine](../../README.md#compare-your-numbers). All values are from the last stage.
 
 | Step | Tasks | Spill (memory) | Spill (disk) | Peak memory per task | Total task time |
 |---|---|---|---|---|---|
-| `problem` | 8 | 1140 MB | 823 MB | 92 MB | 27 s |
-| 64 partitions only | 17 | 1140 MB | 815 MB | 92 MB | 29 s |
-| `solution_1_more_partitions` | 34 | 0 | 0 | 60 MB | 20 s |
-| `solution_2_bigger_executor` | 8 | 0 | 0 | 256 MB | 23 s |
+| `problem` | 8 | 1140 MB | 824 MB | 92 MB | 22 s |
+| 64 partitions only | 17 | 1140 MB | 815 MB | 92 MB | 26 s |
+| `solution_1_more_partitions` | 34 | 0 | 0 | 60 MB | 21 s |
+| `solution_2_bigger_executor` | 8 | 0 | 0 | 256 MB | 20 s |
 
-The whole job takes about 13 seconds in every case, because the data is small and local disks are fast. Judge the fix by the spill, not by the clock.
+The whole job takes about 9 seconds in every case, because the data is small and local disks are fast. Judge the fix by the spill, not by the clock.
