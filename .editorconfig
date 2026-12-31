@@ -1,0 +1,7 @@
+# https://editorconfig.org. shfmt formats the shell scripts with these settings.
+root = true
+
+[*.sh]
+indent_style = space
+indent_size = 2
+space_redirects = true

@@ -45,8 +45,10 @@ RUN pip3 install --no-cache-dir --no-compile --target /packages importlib_metada
 # latest security fixes, build with `--no-cache-filter wolfi`, which does not download Spark again.
 # Spark needs bash and the small commands of BusyBox: its scripts are shell scripts, and Hadoop calls chmod and ls when
 # it writes local files. The full variant of BusyBox also has wget, for the health checks in compose.yaml.
+# hadolint ignore=DL3006
 FROM cgr.dev/chainguard/wolfi-base AS wolfi
 
+# hadolint ignore=DL3018
 RUN apk add --no-cache --initdb --root /rootfs \
     --keys-dir /etc/apk/keys --repositories-file /etc/apk/repositories \
     bash busybox-full ca-certificates-bundle python-3.13 tzdata wolfi-baselayout

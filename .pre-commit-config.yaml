@@ -1,0 +1,60 @@
+# The checks of each commit. `task lint` and the CI run the same ones on every file.
+# Install them once with `task setup`.
+# The versions are pinned to a commit, because a tag can be moved to other code. Dependabot updates them.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # frozen: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-added-large-files
+
+  # Python, configured in pyproject.toml
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: 580f4ecf88124e8226fb96231fe92f115d14b339 # frozen: v0.17.8
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+        types_or: [python] # by default, also the code blocks of the Markdown files
+      - id: ruff-format
+        types_or: [python]
+
+  # Markdown, configured in .markdownlint-cli2.jsonc
+  - repo: https://github.com/DavidAnson/markdownlint-cli2
+    rev: f9ea9a3fc0aa417e7aa0eef0d2477acbc75278c3 # frozen: v0.25.0
+    hooks:
+      - id: markdownlint-cli2
+        args: [--fix]
+
+  # Dockerfile, configured in .hadolint.yaml. This hook brings its own hadolint, so Docker can be stopped.
+  - repo: https://github.com/AleksaC/hadolint-py
+    rev: ed73016268dc57cc9997c54d806c4463a31a98b3 # frozen: v2.19.0
+    hooks:
+      - id: hadolint
+
+  # Docker Compose, configured in .dclintrc.yaml
+  - repo: https://github.com/docker-compose-linter/pre-commit-dclint
+    rev: 660c1bccc347b29ed08bb2adef7012fccd409220 # frozen: v3.1.0
+    hooks:
+      - id: dclint
+        args: [--max-warnings, "0"]
+
+  # Shell, configured in .shellcheckrc and .editorconfig
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: 8dc88d495a00d8777322d609d3bbeb32fe16bfda # frozen: v0.12.0.1
+    hooks:
+      - id: shellcheck
+  - repo: https://github.com/scop/pre-commit-shfmt
+    rev: f610ff2b04f2e83e576ee003a985cff981e338fe # frozen: v3.15.0-1
+    hooks:
+      - id: shfmt
+
+  # GitHub Actions
+  - repo: https://github.com/rhysd/actionlint
+    rev: 914e7df21a07ef503a81201c76d2b11c789d3fca # frozen: v1.7.12
+    hooks:
+      - id: actionlint

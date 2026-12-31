@@ -1,0 +1,13 @@
+// Rules: https://github.com/DavidAnson/markdownlint
+// The markdownlint extension of VS Code reads this file too.
+{
+  "config": {
+    "default": true,
+    // Paragraphs are one line, and tables can be wide.
+    "MD013": false,
+    // Allow inline HTML such as <details> and <br>.
+    "MD033": false,
+    // Tables use |---|, without aligning the columns.
+    "MD060": false
+  }
+}
