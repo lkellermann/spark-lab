@@ -168,11 +168,11 @@ You also need [uv](https://docs.astral.sh/uv/getting-started/installation/), whi
 | `task release:test` | Tests the scripts that compute the [versions](#publish-a-version) and list the dependencies |
 | `task deps` | Lists what the lab [depends on](#update-the-dependencies), and which ones Dependabot does not update |
 
-The checks cover Python, Markdown, shell scripts, the Dockerfile, Docker Compose and GitHub Actions. Each pull request runs them too, and also builds the image, scans it and runs every experiment.
+The checks cover Python, Markdown, shell scripts, the Dockerfile, Docker Compose and GitHub Actions. Each pull request runs them too, and also the experiments that it changes. If it changes the cluster, which is `docker/`, `taskfile.dist.yml` or the CI itself, it runs all of them. Every Monday, the CI runs everything on `main`.
 
 The scan looks for known vulnerabilities, and fails on a critical one that has a fix. Update the package, or, if the vulnerability does not affect the lab, accept it in [.grype.yaml](.grype.yaml) with the reason. [SECURITY.md](SECURITY.md) explains the rules.
 
-The git hook runs the scan too, but only if you change `.grype.yaml` or what the image is made of: the Dockerfile, `pom.xml` or `requirements.txt`. It needs Docker and [Grype](https://github.com/anchore/grype#installation), whose database takes about 4 GB. To commit without it, use `SKIP=grype git commit`.
+The pull request and the git hook run the scan if you change `.grype.yaml` or what the image is made of: the Dockerfile, `pom.xml` or `requirements.txt`. The git hook needs Docker and [Grype](https://github.com/anchore/grype#installation), whose database takes about 4 GB. To commit without it, use `SKIP=grype git commit`.
 
 ## Contribute
 
@@ -180,13 +180,13 @@ The git hook runs the scan too, but only if you change `.grype.yaml` or what the
 - **To report a vulnerability,** follow [SECURITY.md](SECURITY.md). Do not open a public issue for it.
 - **To propose a change,** fork the repository and open a pull request to `main`. See how to [add an experiment](#add-an-experiment) and how to [check your changes](#check-your-changes).
 
-The pull request needs a green `passed` check, which includes the linters, the image scan and every experiment. It also has to be up to date with `main`.
+The pull request needs a green `passed` check, which includes the linters, and the experiments and the image scan if your change affects them. It also has to be up to date with `main`.
 
 Use [conventional commits](https://www.conventionalcommits.org/en/v1.0.0/). The first line, such as `docs: add the Apache-2.0 license.`, ends with a period and has up to 100 characters.
 
 ## Update the dependencies
 
-Every week, [Dependabot](.github/dependabot.yml) opens pull requests with the new versions, and the CI runs every experiment with them. It only reads some files, so a link in the Dockerfile would be left out. Add a jar to [pom.xml](docker/pom.xml), and a Python package to [requirements.txt](docker/requirements.txt).
+Every week, [Dependabot](.github/dependabot.yml) opens pull requests with the new versions, and the CI runs every experiment with the ones that the cluster uses. It only reads some files, so a link in the Dockerfile would be left out. Add a jar to [pom.xml](docker/pom.xml), and a Python package to [requirements.txt](docker/requirements.txt).
 
 `task deps` lists the ones to update by hand first, with the latest version of Spark, Task and uv. For another version of Spark, change these together:
 
