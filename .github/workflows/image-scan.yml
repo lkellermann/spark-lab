@@ -41,10 +41,22 @@ jobs:
           fi
           echo "Scanning $tag."
           echo "image=ghcr.io/$GITHUB_REPOSITORY:${tag#v}" >> "$GITHUB_OUTPUT"
+      # The registry sometimes answers that a part of the image does not exist, although it does.
+      - name: Download it, with up to 5 tries
+        env:
+          IMAGE: ${{ steps.latest.outputs.image }}
+        run: |
+          for try in 1 2 3 4 5; do
+            if docker pull --quiet "$IMAGE"; then exit 0; fi
+            echo "Try $try failed."
+            sleep 20
+          done
+          echo "::error::Could not download $IMAGE. This says nothing about its vulnerabilities, so run it again later."
+          exit 1
       - id: scan
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
-          image: registry:${{ steps.latest.outputs.image }}
+          image: docker:${{ steps.latest.outputs.image }}
           config: .github/grype-published.yaml
           severity-cutoff: high
           only-fixed: true
