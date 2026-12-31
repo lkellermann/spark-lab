@@ -1,0 +1,39 @@
+name: Suggest an experiment
+description: A Spark performance problem that others can learn from
+labels: [experiment]
+body:
+  - type: markdown
+    attributes:
+      value: You can write in English or Portuguese. / Você pode escrever em inglês ou português.
+  - type: textarea
+    id: symptom
+    attributes:
+      label: What would someone report?
+      description: Only the symptom, as the person who noticed it would say it.
+      placeholder: The daily export gets slower every week
+    validations:
+      required: true
+  - type: textarea
+    id: cause
+    attributes:
+      label: What causes it, and how is it fixed?
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Where does the Spark UI show it?
+      description: Such as a tab, a metric or a part of the query plan.
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: How could it happen in the lab?
+      description: The data is generated, and the default cluster has 2 workers with 4 cores and 4 GB each. Leave it empty if you do not know.
+  - type: checkboxes
+    id: author
+    attributes:
+      label: Would you like to write it?
+      options:
+        - label: Yes, I can open a pull request

@@ -1,0 +1,23 @@
+name: Suggest a feature
+description: Something new or better in the cluster, the commands, the monitoring or the documentation
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: You can write in English or Portuguese. / Você pode escrever em inglês ou português.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is difficult or impossible today?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to have?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What else did you consider?
