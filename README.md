@@ -36,6 +36,7 @@ Pick one by what was reported:
 | [data-layout](experiments/data-layout) | One dashboard is fast, the other one reads the whole table |
 | [partition-pruning](experiments/partition-pruning) | The February report reads the whole year |
 | [useless-distinct](experiments/useless-distinct) | Copying a table takes far longer than reading it |
+| [vectored-reads](experiments/vectored-reads) | The job reads millions of rows, but Spark says almost no data |
 
 Then:
 

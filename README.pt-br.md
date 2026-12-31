@@ -36,6 +36,7 @@ Escolha um pelo problema relatado:
 | [data-layout](experiments/data-layout) | Um dashboard é rápido, o outro lê a tabela inteira |
 | [partition-pruning](experiments/partition-pruning) | O relatório de fevereiro lê o ano inteiro |
 | [useless-distinct](experiments/useless-distinct) | Copiar uma tabela demora muito mais do que lê-la |
+| [vectored-reads](experiments/vectored-reads) | O job lê milhões de linhas, mas o Spark mostra quase nenhum dado |
 
 Depois:
 
