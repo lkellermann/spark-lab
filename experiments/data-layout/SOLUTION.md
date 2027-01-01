@@ -39,7 +39,7 @@ Even with `CLUSTER BY`, writing this table did not sort it. `OPTIMIZE` did.
 
 ## Expected numbers
 
-Measured on the [reference machine](../../README.md#compare-your-numbers). The values are from the scan of each dashboard.
+Measured on the [reference machine](../README.md#reference-machine). The values are from the scan of each dashboard.
 
 | Step | Files in the table | Daily: files read | State: files read | State: size read |
 |---|---|---|---|---|

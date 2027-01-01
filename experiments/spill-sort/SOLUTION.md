@@ -41,7 +41,7 @@ To see it, remove the second setting and look for *AQEShuffleRead* in the SQL ta
 
 ## Expected numbers
 
-Measured on the [reference machine](../../README.md#compare-your-numbers). All values are from the last stage.
+Measured on the [reference machine](../README.md#reference-machine). All values are from the last stage.
 
 | Step | Tasks | Spill (memory) | Spill (disk) | Peak memory per task | Total task time |
 |---|---|---|---|---|---|

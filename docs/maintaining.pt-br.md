@@ -18,7 +18,7 @@ O `task deps` lista primeiro as que você precisa atualizar à mão, com a últi
 O lab tem as suas próprias versões, como `v1.1.0`. As tags do git são a única fonte delas, então não há nenhum arquivo para mudar. Cada versão começa como uma candidata, para testar antes do lançamento. Você precisa do uv e do [GitHub CLI](https://cli.github.com/).
 
 1. Publique uma candidata, como `v1.1.0-rc.1`, com `task release:rc`.
-2. Baixe a última candidata, com o comando do [README](../README.pt-br.md#como-começar), em uma pasta só dela. Nessa pasta, inicie-a com `task up VERSION=1.1.0-rc.1` e teste-a.
+2. Baixe a última candidata, com o comando do [README](../README.pt-br.md#outras-formas-de-baixar-o-lab), em uma pasta só dela. Nessa pasta, inicie-a com `task up VERSION=1.1.0-rc.1` e teste-a.
 3. Lance a última candidata, como `v1.1.0`, com `task release:promote`.
 
 - **`task release:rc`** cria a tag no seu commit atual, que precisa estar na `main` no GitHub. O GitHub então cria e testa a imagem para Intel/AMD e ARM, publica a imagem e cria uma pre-release. Sem `VERSION`, o `task up` nunca baixa uma candidata.

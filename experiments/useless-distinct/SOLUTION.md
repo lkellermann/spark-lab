@@ -26,7 +26,7 @@
 
 ## Expected numbers
 
-Measured on the [reference machine](../../README.md#compare-your-numbers). The values are the sum of all stages.
+Measured on the [reference machine](../README.md#reference-machine). The values are the sum of all stages.
 
 | Step | Shuffle write | Spill (memory) | Spill (disk) | Total task time | Query duration |
 |---|---|---|---|---|---|

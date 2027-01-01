@@ -31,7 +31,7 @@ Prefer the second one. Parquet stores each column separately, so reading two col
 
 ## Expected numbers
 
-Measured on the [reference machine](../../README.md#compare-your-numbers).
+Measured on the [reference machine](../README.md#reference-machine).
 
 | Step | Cached | Input of report 3 | Report 1 | Report 2 | Report 3 |
 |---|---|---|---|---|---|

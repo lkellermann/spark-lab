@@ -34,7 +34,7 @@ Prefer the second one in production. The alert wanted to know if readings are mi
 
 ## Expected numbers
 
-Measured on the [reference machine](../../README.md#compare-your-numbers). The input is the one of the stage that reads the table.
+Measured on the [reference machine](../README.md#reference-machine). The input is the one of the stage that reads the table.
 
 | Step | Input | Records | Size of the files in the scan | Total task time | Query duration |
 |---|---|---|---|---|---|

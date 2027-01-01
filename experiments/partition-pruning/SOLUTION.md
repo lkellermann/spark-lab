@@ -25,7 +25,7 @@ If a rule really needs Python, add a plain filter on the partition column too, a
 
 ## Expected numbers
 
-Measured on the [reference machine](../../README.md#compare-your-numbers). The total task time is the one of the stage that reads the orders.
+Measured on the [reference machine](../README.md#reference-machine). The total task time is the one of the stage that reads the orders.
 
 | Step | Partitions read | Rows read | Total task time | Query duration |
 |---|---|---|---|---|

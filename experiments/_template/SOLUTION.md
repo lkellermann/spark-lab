@@ -12,4 +12,4 @@ The cause, and where the Spark UI shows it.
 
 ## Expected numbers
 
-Values measured on the default cluster (`task up`), so readers can tell whether they reproduced the problem. If you did not use the [reference machine](../../README.md#compare-your-numbers), say which one you used.
+Values measured on the default cluster (`task up`), so readers can tell whether they reproduced the problem. If you did not use the [reference machine](../README.md#reference-machine), say which one you used.
