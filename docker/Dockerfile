@@ -61,7 +61,7 @@ RUN mvn --batch-mode --no-transfer-progress --strict-checksums --file /tmp/pom.x
 # `--no-cache-filter wolfi`, which does not download Spark again.
 # Spark needs bash and the small commands of BusyBox: its scripts are shell scripts, and Hadoop calls chmod and ls when
 # it writes local files. The full variant of BusyBox also has wget, for the health checks in compose.yaml.
-FROM cgr.dev/chainguard/wolfi-base:latest@sha256:74d536b01031e1db25591bbad60e580f3cd971931b0137514156327da6b1ab3b AS wolfi
+FROM cgr.dev/chainguard/wolfi-base:latest@sha256:b21adfae7b9dbb0d111b082ad484b38ec007d86b3bdc5b67b2bdeafbeebb82d1 AS wolfi
 
 # hadolint ignore=DL3018
 RUN apk add --no-cache --initdb --root /rootfs \
