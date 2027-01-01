@@ -17,16 +17,14 @@ O `task deps` lista primeiro as que você precisa atualizar à mão, com a últi
 
 O lab tem as suas próprias versões, como `v1.1.0`. As tags do git são a única fonte delas, então não há nenhum arquivo para mudar. Cada versão começa como uma candidata, para testar antes do lançamento. Você precisa do uv e do [GitHub CLI](https://cli.github.com/).
 
-```sh
-task release:rc               # publica uma candidata, como v1.1.0-rc.1
-task up VERSION=1.1.0-rc.1    # testa a candidata
-task release:promote          # lança a última candidata, como v1.1.0
-```
+1. Publique uma candidata, como `v1.1.0-rc.1`, com `task release:rc`.
+2. Baixe a última candidata, com o comando do [README](../README.pt-br.md#outras-formas-de-baixar-o-lab), em uma pasta só dela. Nessa pasta, inicie-a com `task up VERSION=1.1.0-rc.1` e teste-a.
+3. Lance a última candidata, como `v1.1.0`, com `task release:promote`.
 
 - **`task release:rc`** cria a tag no seu commit atual, que precisa estar na `main` no GitHub. O GitHub então cria e testa a imagem para Intel/AMD e ARM, publica a imagem e cria uma pre-release. Sem `VERSION`, o `task up` nunca baixa uma candidata.
 - **`task release:promote`** lança a mesma imagem, sem criá-la de novo. A partir daí, o `task up` a baixa. Para lançar outra candidata, use `RC_TAG=v1.1.0-rc.1`.
 
-Cada release tem dois arquivos, `sbom-amd64.spdx.json` e `sbom-arm64.spdx.json`, que listam os pacotes da imagem. Depois de publicar uma release, inclusive a de uma candidata, ninguém pode mudar os arquivos nem mover a tag dela. Se você a apagar, o número dela não pode ser usado de novo.
+Cada release tem três arquivos: `spark-lab.tar.gz`, o código que o README baixa, e `sbom-amd64.spdx.json` e `sbom-arm64.spdx.json`, que listam os pacotes da imagem. Depois de publicar uma release, inclusive a de uma candidata, ninguém pode mudar os arquivos nem mover a tag dela. Se você a apagar, o número dela não pode ser usado de novo.
 
 O número depende do que mudou desde o último lançamento:
 

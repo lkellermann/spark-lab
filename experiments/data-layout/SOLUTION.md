@@ -39,13 +39,13 @@ Even with `CLUSTER BY`, writing this table did not sort it. `OPTIMIZE` did.
 
 ## Expected numbers
 
-Measured on the default cluster. The values are from the scan of each dashboard.
+Measured on the [reference machine](../README.md#reference-machine). The values are from the scan of each dashboard.
 
 | Step | Files in the table | Daily: files read | State: files read | State: size read |
 |---|---|---|---|---|
 | `problem` | 365 | 1 | 365 | 342 MB |
-| `solution_1_zorder` | 170 | 9 | 49 | 99 MB |
-| `solution_2_liquid_clustering` | 170 | 5 | 42 | 84 MB |
+| `solution_1_zorder` | 170 | 8 | 48 | 96 MB |
+| `solution_2_liquid_clustering` | 170 | 5 | 39 | 78 MB |
 
 `compute.conf` sets a target of 2 MB per file, so this small table has enough files to skip. Do not copy that setting to a real table.
 

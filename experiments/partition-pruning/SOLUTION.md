@@ -25,13 +25,13 @@ If a rule really needs Python, add a plain filter on the partition column too, a
 
 ## Expected numbers
 
-Measured on the default cluster.
+Measured on the [reference machine](../README.md#reference-machine). The total task time is the one of the stage that reads the orders.
 
 | Step | Partitions read | Rows read | Total task time | Query duration |
 |---|---|---|---|---|
-| `problem` | 365 | 20,000,000 | 75 s | 12.3 s |
-| UDF, before the aggregation | 365 | 20,000,000 | 77 s | 12.7 s |
-| `solution_1_builtin_function` | 28 | 1,534,731 | 5 s | 2.2 s |
-| `solution_2_filter_first` | 28 | 1,534,731 | 5 s | 2.2 s |
+| `problem` | 365 | 20,000,000 | 82 s | 13.2 s |
+| UDF, before the aggregation | 365 | 20,000,000 | 85 s | 13.6 s |
+| `solution_1_builtin_function` | 28 | 1,534,731 | 5 s | 1.9 s |
+| `solution_2_filter_first` | 28 | 1,534,731 | 5 s | 1.9 s |
 
 Every step also has a job with 365 tasks, called *Listing leaf files and directories*. It finds the folders and does not read the data.

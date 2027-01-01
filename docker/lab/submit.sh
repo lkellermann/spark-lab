@@ -32,6 +32,7 @@ hide_noise() (
     /^OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes/ { next }
     /^Using Spark.s default log4j profile/ { next }
     / WARN NativeCodeLoader: Unable to load native-hadoop library/ { next }
+    / WARN SparkStringUtils: Truncated the string representation of a plan/ { next }
     / WARN io\.opentelemetry\.sdk\.resources\.ResourceBuilder - Removing entity association/ { next }
     { print; fflush() }
   '

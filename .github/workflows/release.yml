@@ -141,6 +141,12 @@ jobs:
       IMAGE: ${{ needs.check.outputs.image }}
       VERSION: ${{ needs.check.outputs.version }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # With the same name in every release, so that the README can link to the one of the latest release.
+      - name: Pack the code
+        run: git archive --prefix="spark-lab-$VERSION/" --output=spark-lab.tar.gz HEAD
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: sbom-*
@@ -161,7 +167,7 @@ jobs:
           TITLE: ${{ needs.check.outputs.title }}
           PREVIOUS: ${{ needs.check.outputs.previous }}
         run: |
-          gh release create "$GITHUB_REF_NAME" sbom-amd64.spdx.json sbom-arm64.spdx.json \
+          gh release create "$GITHUB_REF_NAME" spark-lab.tar.gz sbom-amd64.spdx.json sbom-arm64.spdx.json \
             --verify-tag --prerelease --title "$TITLE" \
             --generate-notes --notes-start-tag "$PREVIOUS" \
             --notes "Candidate, to try with \`task up VERSION=$VERSION\`. Image: \`$IMAGE:$VERSION\`, for Intel/AMD and ARM. The \`sbom\` files list its packages."

@@ -31,13 +31,13 @@ Prefer the second one. Parquet stores each column separately, so reading two col
 
 ## Expected numbers
 
-Measured on the default cluster.
+Measured on the [reference machine](../README.md#reference-machine).
 
 | Step | Cached | Input of report 3 | Report 1 | Report 2 | Report 3 |
 |---|---|---|---|---|---|
-| `problem` | 6 of 16 partitions | 1706 MB | 15.7 s | 6.8 s | 6.4 s |
-| `storageFraction` at 0.8 | 6 of 16 partitions | 1706 MB | 15.4 s | 6.4 s | 6.3 s |
-| `solution_1_cache_fewer_columns` | 16 of 16 partitions | 166 MB | 3.4 s | 0.7 s | 0.6 s |
-| `solution_2_no_cache` | none | 77 MB | 2.2 s | 0.9 s | 0.8 s |
+| `problem` | 4 of 16 partitions | 1694 MB | 14.0 s | 6.7 s | 6.5 s |
+| `storageFraction` at 0.8 | 6 of 16 partitions | 1706 MB | 14.4 s | 6.8 s | 6.3 s |
+| `solution_1_cache_fewer_columns` | 16 of 16 partitions | 166 MB | 2.9 s | 0.7 s | 0.6 s |
+| `solution_2_no_cache` | none | 77 MB | 2.2 s | 0.9 s | 0.7 s |
 
-The number of cached partitions of `problem` changes between runs, from 4 to 6. The *Input* stays at about 1.7 GB.
+The number of cached partitions of `problem` changes between runs, from 4 to 6, which is as many as with `storageFraction`. The *Input* stays at about 1.7 GB.
