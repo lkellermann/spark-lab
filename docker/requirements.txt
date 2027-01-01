@@ -1,10 +1,17 @@
 # The Python packages of the image. The Dockerfile installs them with --no-deps, so each one that they need is here too.
+# It only accepts the files with these hashes. To list the ones of another version, or of another package:
+#   echo "zipp==4.1.2" | uv pip compile --no-deps --generate-hashes -
 
 # The same version as delta.version in pom.xml. It also depends on pyspark, which already comes with Spark.
-delta-spark==4.5.0
+delta-spark==4.5.0 \
+    --hash=sha256:0c667f9ef4bf2952d687b6fa7a9f6ab8d6e103e3adb67361500a5081237bd021
 # For delta-spark, which does not accept a later version. It needs zipp.
-importlib_metadata==8.7.1
-zipp==4.1.2
+importlib_metadata==8.7.1 \
+    --hash=sha256:5a1f80bf1daa489495071efbb095d75a634cf28a8bc299581244063b53176151
+zipp==4.1.2 \
+    --hash=sha256:b30cb6cd253122169c47de245ca24a86bac2a5d3802ba15bf7ba6414eb9e144d
 
-# For pyspark.ml
-numpy==2.6.0
+# For pyspark.ml. Its files for Intel/AMD and ARM are different, so it needs the hashes of both.
+numpy==2.6.0 \
+    --hash=sha256:aa39e36e7ec84a8b2d4a2d0abe2ef8ce8cf8f48ce9001109abc7dbe15f403563 \
+    --hash=sha256:f70aa880e06c55d07ad9b0575a524204309cbe16e19daf37c15e064e397f4e78
