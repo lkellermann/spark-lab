@@ -17,11 +17,9 @@ Every week, [Dependabot](../.github/dependabot.yml) opens pull requests with the
 
 The lab has its own versions, such as `v1.1.0`. The git tags are their only source, so there is no file to change. Each version starts as a candidate, to try before the release. You need uv and the [GitHub CLI](https://cli.github.com/).
 
-```sh
-task release:rc               # publish a candidate, such as v1.1.0-rc.1
-task up VERSION=1.1.0-rc.1    # try it
-task release:promote          # release the latest candidate, as v1.1.0
-```
+1. Publish a candidate, such as `v1.1.0-rc.1`, with `task release:rc`.
+2. Download the latest candidate, with the command in the [README](../README.md#get-started), to a folder of its own. In that folder, start it with `task up VERSION=1.1.0-rc.1`, and try it.
+3. Release the latest candidate, as `v1.1.0`, with `task release:promote`.
 
 - **`task release:rc`** creates the tag on your current commit, which has to be on `main` on GitHub. GitHub then builds and tests the image for Intel/AMD and ARM, publishes it, and creates a pre-release. Without `VERSION`, `task up` never downloads a candidate.
 - **`task release:promote`** releases the same image, without building it again. From then on, `task up` downloads it. To release another candidate, use `RC_TAG=v1.1.0-rc.1`.

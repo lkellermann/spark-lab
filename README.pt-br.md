@@ -3,6 +3,8 @@
 [![CI](https://github.com/lkellermann/spark-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lkellermann/spark-lab/actions/workflows/ci.yml)
 [![Scan da imagem](https://github.com/lkellermann/spark-lab/actions/workflows/image-scan.yml/badge.svg?branch=main)](https://github.com/lkellermann/spark-lab/actions/workflows/image-scan.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/lkellermann/spark-lab/badge)](https://scorecard.dev/viewer/?uri=github.com/lkellermann/spark-lab)
+[![Última release](https://img.shields.io/github/v/release/lkellermann/spark-lab)](https://github.com/lkellermann/spark-lab/releases/latest)
+[![Última candidata](https://img.shields.io/github/v/release/lkellermann/spark-lab?include_prereleases&filter=*-rc.*&label=candidate&color=orange)](https://github.com/lkellermann/spark-lab/releases)
 
 *[Read in English](README.md)*
 
@@ -22,13 +24,28 @@ Você precisa de:
 - [Task](https://taskfile.dev/), um executor de tarefas (alternativa ao Make)
 - De preferência, um sistema GNU/Linux ou outro do tipo Unix. Em outros sistemas, podem ser necessárias adaptações
 
-Baixe a [última release](../../releases/latest) em uma pasta que o Docker consiga ver, como uma dentro da sua pasta de usuário:
+Baixe o lab de uma destas formas, em uma pasta que o Docker consiga ver, como uma dentro da sua pasta de usuário.
+
+**A [última release](../../releases/latest),** que é a melhor opção para resolver os experimentos:
 
 ```sh
 curl -fsSL https://github.com/lkellermann/spark-lab/releases/latest/download/spark-lab.tar.gz | tar -xz
 ```
 
-Isso cria uma pasta com a versão no nome, como `spark-lab-1.0.0`. Abra um terminal nela, inicie o cluster e execute o problema de um experimento, que antes gera os dados dele:
+**O código mais recente, com o Git.** Assim é mais fácil desfazer as suas mudanças, mas o código pode ser mais novo do que a última release e, nesse caso, o primeiro `task up` cria a imagem e baixa cerca de 1,8 GB:
+
+```sh
+git clone https://github.com/lkellermann/spark-lab.git
+```
+
+**A última [candidata](../../releases),** para testar a próxima versão antes do lançamento. Inicie-a com a versão dela, como `task up VERSION=1.0.0-rc.4`, senão o `task up` cria a imagem:
+
+```sh
+url=$(curl -fsSL https://api.github.com/repos/lkellermann/spark-lab/releases | grep -o 'https://[^"]*-rc\.[0-9]*/spark-lab\.tar\.gz' | head -1)
+curl -fsSL "$url" | tar -xz
+```
+
+Cada uma cria uma pasta, como `spark-lab-1.0.0`, ou `spark-lab` com o Git. Abra um terminal nela, inicie o cluster e execute o problema de um experimento, que antes gera os dados dele:
 
 ```sh
 task up
@@ -40,9 +57,9 @@ Quando terminar, pare o cluster com `task down`.
 
 O primeiro `task up` demora mais, porque baixa a imagem do Spark, de cerca de 530 MB, e a do [Grafana](docs/monitoring.pt-br.md), de cerca de 1 GB. Se você mudar os arquivos de `docker/`, o próximo cria a imagem e baixa cerca de 1,8 GB.
 
-- **Para baixar uma [versão](../../releases) específica,** use o endereço dela no mesmo comando, como `https://github.com/lkellermann/spark-lab/releases/download/v1.0.0/spark-lab.tar.gz`.
+- **Para baixar uma [versão](../../releases) específica,** use o endereço dela no primeiro comando, como `https://github.com/lkellermann/spark-lab/releases/download/v1.0.0/spark-lab.tar.gz`.
 - **Para atualizar,** baixe a última release de novo. Cada versão tem a sua própria pasta, com os seus próprios dados e logs, então apague a antiga quando não precisar mais dela. Se você já tiver essa versão, o comando substitui as suas mudanças nos arquivos dela.
-- **Para mudar o próprio lab,** clone o repositório. Veja o [CONTRIBUTING.pt-br.md](CONTRIBUTING.pt-br.md#proponha-uma-mudança).
+- **Para mudar o próprio lab,** veja o [CONTRIBUTING.pt-br.md](CONTRIBUTING.pt-br.md#proponha-uma-mudança).
 
 ## Resolva um experimento
 
