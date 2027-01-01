@@ -90,7 +90,7 @@ tasks:
     requires:
       vars: [EXP]
     preconditions:
-      - sh: test -f experiments/{{shellQuote .EXP}}/README.md
+      - sh: test -f experiments/{{shellQuote .EXP}}/problem.py
         msg: "No experiment named '{{.EXP}}'. Run 'task list' to see them."
     vars:
       STEPS:
