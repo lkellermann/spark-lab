@@ -8,7 +8,7 @@ on:
   push:
     branches: [main]
   schedule:
-    # Mondays. The base images and the packages of Wolfi change without a commit here.
+    # Mondays. The image of Java and the packages of Wolfi change without a commit here.
     - cron: "0 6 * * 1"
   workflow_dispatch:
 

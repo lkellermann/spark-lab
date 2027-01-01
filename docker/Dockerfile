@@ -2,9 +2,12 @@
 # keeps known vulnerabilities low. It has no package manager. The other stages only prepare what it copies.
 # The versions of the jars are in pom.xml and the ones of the Python packages in requirements.txt, for Dependabot.
 # `task deps` lists them all. Another version of Spark also needs another checksum below, and a Delta Lake made for it.
+# The images that only prepare files have a digest, so nobody can change what they contain. Dependabot updates it.
+# Docker ignores the tag of an image with a digest, so to use another version, change both.
 ARG SPARK_VERSION=4.3.0
 
 
+# Without a digest, because this Java goes into the image: each build gets its latest security fixes.
 FROM eclipse-temurin:21-jdk AS build
 
 ARG SPARK_VERSION
@@ -32,17 +35,18 @@ RUN javac -cp "/opt/spark/jars/*" -d /tmp/task-stats/classes /tmp/task-stats/Tas
 
 
 # The same version of Python as in the wolfi stage, which has no pip.
-FROM python:3.13-slim AS python-packages
+FROM python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f AS python-packages
 
 COPY ./requirements.txt /tmp/requirements.txt
 
 # With --no-deps, because delta-spark depends on pyspark, which is Spark once more. The one that comes with Spark is the
-# only one.
-RUN pip3 install --no-cache-dir --no-compile --target /packages --no-deps --requirement /tmp/requirements.txt
+# only one. With --require-hashes, pip stops if a file is not one of those in requirements.txt.
+RUN pip3 install --no-cache-dir --no-compile --target /packages --no-deps --require-hashes \
+    --requirement /tmp/requirements.txt
 
 
 # Delta Lake and the OpenTelemetry agent
-FROM maven:3-eclipse-temurin-21 AS jars
+FROM maven:3-eclipse-temurin-21@sha256:f730a52ec8fe6a7d1de467e7e06f5dc002691ef6c631ef6b7fb166f56b6e1ba2 AS jars
 
 COPY ./pom.xml /tmp/pom.xml
 
@@ -52,12 +56,12 @@ RUN mvn --batch-mode --no-transfer-progress --strict-checksums --file /tmp/pom.x
     && mv /jars/opentelemetry-javaagent-*.jar /otel-agent.jar
 
 
-# The packages go into an empty folder, and only that folder reaches the image. Wolfi has no fixed releases: to get the
-# latest security fixes, build with `--no-cache-filter wolfi`, which does not download Spark again.
+# The packages go into an empty folder, and only that folder reaches the image. Wolfi has no fixed releases, and the
+# digest does not choose the versions of the packages: to get the latest security fixes, build with
+# `--no-cache-filter wolfi`, which does not download Spark again.
 # Spark needs bash and the small commands of BusyBox: its scripts are shell scripts, and Hadoop calls chmod and ls when
 # it writes local files. The full variant of BusyBox also has wget, for the health checks in compose.yaml.
-# hadolint ignore=DL3006
-FROM cgr.dev/chainguard/wolfi-base AS wolfi
+FROM cgr.dev/chainguard/wolfi-base:latest@sha256:74d536b01031e1db25591bbad60e580f3cd971931b0137514156327da6b1ab3b AS wolfi
 
 # hadolint ignore=DL3018
 RUN apk add --no-cache --initdb --root /rootfs \

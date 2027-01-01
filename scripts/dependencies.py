@@ -4,7 +4,8 @@ Dependabot updates the files that .github/dependabot.yml names, except what it i
 rest is updated by hand, so this also looks for the latest version of the ones in LATEST. It only
 needs Python.
 
-The base images have no exact version: each build gets the latest one with that tag.
+The base images have no exact version. Each build gets the latest Java with its tag. The others have
+a digest, and for Python and Maven, Dependabot updates only that: another version is by hand.
 """
 
 import json
@@ -51,12 +52,13 @@ def instructions(dockerfile):
 
 
 def base_images(dockerfile):
+    """Returns the tags, without the digests that come after some of them."""
     stages = {"scratch"}
     found = []
     pattern = re.compile(r"^FROM (?:--\S+ )*(\S+)(?: AS (\S+))?", re.MULTILINE)
     for image, stage in pattern.findall(instructions(dockerfile)):
         if image not in stages:
-            name, _, tag = image.partition(":")
+            name, _, tag = image.partition("@")[0].partition(":")
             found.append((name, tag or "latest"))
         stages.add(stage)
     return found

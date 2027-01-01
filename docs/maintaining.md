@@ -6,7 +6,12 @@ How to update what the lab depends on, and how to publish a version. To propose 
 
 ## Update the dependencies
 
-Every week, [Dependabot](../.github/dependabot.yml) opens pull requests with the new versions, and the CI runs every experiment with the ones that the cluster uses. It only reads some files, so a link in the Dockerfile would be left out. Add a jar to [pom.xml](../docker/pom.xml), and a Python package to [requirements.txt](../docker/requirements.txt).
+Every week, [Dependabot](../.github/dependabot.yml) opens pull requests with the new versions, and the CI runs every experiment with the ones that the cluster uses. It only reads some files, so a link in the Dockerfile would be left out. Add a jar to [pom.xml](../docker/pom.xml), and a Python package to [requirements.txt](../docker/requirements.txt), with its hashes.
+
+The images that only prepare files in the [Dockerfile](../docker/Dockerfile) have a digest, such as `python:3.13-slim@sha256:...`, so nobody can change what they contain. Once a month, Dependabot updates the digests, but not the versions.
+
+- **To use another version of one,** change its tag and its digest together, because Docker ignores the tag. To see the digest, use `docker buildx imagetools inspect python:3.13-slim`.
+- **The image of Java has no digest,** because its Java goes into our image. This way, each build gets the latest security fixes.
 
 `task deps` lists the ones to update by hand first, with the latest version of Spark, Task and uv. For another version of Spark, change these together:
 

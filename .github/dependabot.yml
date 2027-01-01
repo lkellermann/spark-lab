@@ -1,8 +1,7 @@
-# One pull request a week for each group. It waits until a version is 7 days old, because a malicious one is usually found
-# before that. Security updates do not wait.
+# One pull request a week for each group, and one a month for the base images. It waits until a version is 7 days old,
+# because a malicious one is usually found before that. Security updates do not wait.
 # `task deps` lists every dependency, and the ones that nothing here updates.
-# The base images are not here: a new version of Java or Python has to match other lines of the Dockerfile. Spark is not
-# either, because Dependabot does not read the links of a Dockerfile, and each version needs a Delta Lake made for it.
+# Spark is not here: Dependabot does not read the links of a Dockerfile, and each version needs a Delta Lake made for it.
 version: 2
 
 multi-ecosystem-groups:
@@ -29,6 +28,24 @@ updates:
       default-days: 7
     ignore:
       - dependency-name: importlib-metadata # delta-spark sets its latest version
+
+  # The digests of the base images, and not their versions, which have to match other lines of the Dockerfile.
+  # Once a month is enough: these images only prepare files, so an old one does not keep a security fix out of ours.
+  - package-ecosystem: docker
+    directory: /docker
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: eclipse-temurin # it has no digest, so that each build gets the latest fixes of Java
+      - dependency-name: python
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: maven # the version of Java in its tag counts as a minor one
+        update-types: [version-update:semver-major, version-update:semver-minor]
+    groups:
+      base-images:
+        patterns: ["*"]
 
   - package-ecosystem: github-actions
     directory: /
