@@ -4,7 +4,7 @@
   "schemaVersion": 41,
   "editable": true,
   "graphTooltip": 1,
-  "refresh": "5s",
+  "refresh": "auto",
   "time": {
     "from": "now-1h",
     "to": "now"
@@ -34,6 +34,60 @@
         "multi": true,
         "includeAll": true,
         "allValue": ".+",
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "name": "latest",
+        "label": "Show",
+        "type": "custom",
+        "query": "Latest 350 runs : 350, Latest 1000 runs : 1000, All runs : 1000000",
+        "current": {
+          "text": "Latest 350 runs",
+          "value": "350"
+        },
+        "options": [
+          {
+            "text": "Latest 350 runs",
+            "value": "350",
+            "selected": true
+          },
+          {
+            "text": "Latest 1000 runs",
+            "value": "1000",
+            "selected": false
+          },
+          {
+            "text": "All runs",
+            "value": "1000000",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "name": "shown",
+        "type": "query",
+        "hide": 2,
+        "skipUrlSync": true,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "query_result(topk($latest, max by (run) (ts_of_last_over_time(jvm_cpu_count{process=\"driver\",run=~\"$run\"}[$__range]))))",
+          "refId": "shown"
+        },
+        "definition": "query_result(topk($latest, max by (run) (ts_of_last_over_time(jvm_cpu_count{process=\"driver\",run=~\"$run\"}[$__range]))))",
+        "regex": "/run=\"(.+?)\"/",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
         "current": {
           "text": [
             "All"
@@ -179,7 +233,7 @@
           "type": "prometheus",
           "uid": "prometheus"
         },
-        "expr": "count by (run) (jvm_cpu_count{process=\"driver\",run=~\"$run\"})",
+        "expr": "count by (run) (jvm_cpu_count{process=\"driver\",run=~\"$shown\"})",
         "step": "1s",
         "titleFormat": "{{run}}",
         "iconColor": "#9c9c9c"
@@ -201,7 +255,7 @@
         "w": 14,
         "h": 9
       },
-      "description": "Every run in the time range. Click one to zoom in on it and see its stages on the right, or click its App ID to open it in the History Server, a few seconds after it ends. The Container filter does not change this table. Heap, GC, spill and shuffle are of the executors. Tasks are the ones that succeeded. Spill is what went to disk, shuffle is what was written. GC time % is the share of the task time, as in the Executors tab of the Spark UI, and turns red above 10%. The max columns are of the largest single task, as in the Max column of a stage. The duration includes the start of the driver JVM.",
+      "description": "The latest 350 runs in the time range, or more if you choose it in Show, at the top. Click one to zoom in on it and see its stages on the right, or click its App ID to open it in the History Server, a few seconds after it ends. The Container filter does not change this table. Heap, GC, spill and shuffle are of the executors. Tasks are the ones that succeeded. Spill is what went to disk, shuffle is what was written. GC time % is the share of the task time, as in the Executors tab of the Spark UI, and turns red above 10%. The max columns are of the largest single task, as in the Max column of a stage. The duration includes the start of the driver JVM.",
       "targets": [
         {
           "refId": "App",
@@ -209,7 +263,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (run, spark_app_id) (label_replace(last_over_time(target_info{spark_app_id!=\"\",spark_run=~\"$run\"}[$__range]), \"run\", \"$1\", \"spark_run\", \"(.+)\"))",
+          "expr": "max by (run, spark_app_id) (label_replace(last_over_time(target_info{spark_app_id!=\"\",spark_run=~\"$shown\"}[$__range]), \"run\", \"$1\", \"spark_run\", \"(.+)\"))",
           "format": "table",
           "instant": true,
           "range": false
@@ -220,7 +274,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "min by (run) (min_over_time(timestamp(jvm_cpu_count{process=\"driver\",run=~\"$run\"})[$__range:1s])) * 1000 - 3000",
+          "expr": "min by (run) (ts_of_first_over_time(jvm_cpu_count{process=\"driver\",run=~\"$shown\"}[$__range])) * 1000 - 3000",
           "format": "table",
           "instant": true,
           "range": false
@@ -231,7 +285,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (run) (max_over_time(timestamp(jvm_cpu_count{process=\"driver\",run=~\"$run\"})[$__range:1s])) * 1000 + 1000",
+          "expr": "max by (run) (ts_of_last_over_time(jvm_cpu_count{process=\"driver\",run=~\"$shown\"}[$__range])) * 1000 + 1000",
           "format": "table",
           "instant": true,
           "range": false
@@ -242,7 +296,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (run) (max_over_time(timestamp(jvm_cpu_count{process=\"driver\",run=~\"$run\"})[$__range:1s])) * 1000 + 4000",
+          "expr": "max by (run) (ts_of_last_over_time(jvm_cpu_count{process=\"driver\",run=~\"$shown\"}[$__range])) * 1000 + 4000",
           "format": "table",
           "instant": true,
           "range": false
@@ -253,7 +307,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (run) (max_over_time(timestamp(jvm_cpu_count{process=\"driver\",run=~\"$run\"})[$__range:1s])) - min by (run) (min_over_time(timestamp(jvm_cpu_count{process=\"driver\",run=~\"$run\"})[$__range:1s])) + 2",
+          "expr": "max by (run) (ts_of_last_over_time(jvm_cpu_count{process=\"driver\",run=~\"$shown\"}[$__range])) - min by (run) (ts_of_first_over_time(jvm_cpu_count{process=\"driver\",run=~\"$shown\"}[$__range])) + 2",
           "format": "table",
           "instant": true,
           "range": false
@@ -264,7 +318,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "count by (run) (count by (run, process) (last_over_time(jvm_cpu_count{service_name=\"spark-executor\",run=~\"$run\"}[$__range])))",
+          "expr": "count by (run) (count by (run, process) (last_over_time(jvm_cpu_count{service_name=\"spark-executor\",run=~\"$shown\"}[$__range])))",
           "format": "table",
           "instant": true,
           "range": false
@@ -275,7 +329,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (run) (max_over_time(sum by (run, process) (jvm_memory_used_bytes{jvm_memory_type=\"heap\",service_name=\"spark-executor\",run=~\"$run\"})[$__range:1s]))",
+          "expr": "max by (run) (max_over_time(sum by (run, process) (jvm_memory_used_bytes{jvm_memory_type=\"heap\",service_name=\"spark-executor\",run=~\"$shown\"})[$__range:1s]))",
           "format": "table",
           "instant": true,
           "range": false
@@ -286,7 +340,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (run) (last_over_time(jvm_memory_limit_bytes{jvm_memory_type=\"heap\",service_name=\"spark-executor\",run=~\"$run\"}[$__range]))",
+          "expr": "max by (run) (last_over_time(jvm_memory_limit_bytes{jvm_memory_type=\"heap\",service_name=\"spark-executor\",run=~\"$shown\"}[$__range]))",
           "format": "table",
           "instant": true,
           "range": false
@@ -297,7 +351,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (run) (max_over_time(jvm_gc_duration_seconds_sum{service_name=\"spark-executor\",run=~\"$run\"}[$__range]))",
+          "expr": "sum by (run) (max_over_time(jvm_gc_duration_seconds_sum{service_name=\"spark-executor\",run=~\"$shown\"}[$__range]))",
           "format": "table",
           "instant": true,
           "range": false
@@ -308,7 +362,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (run) (max_over_time(jvm_gc_duration_seconds_count{service_name=\"spark-executor\",run=~\"$run\"}[$__range]))",
+          "expr": "sum by (run) (max_over_time(jvm_gc_duration_seconds_count{service_name=\"spark-executor\",run=~\"$shown\"}[$__range]))",
           "format": "table",
           "instant": true,
           "range": false
@@ -319,7 +373,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (run) (max_over_time(jvm_gc_duration_seconds_count{service_name=\"spark-executor\",run=~\"$run\",jvm_gc_action=\"end of major GC\"}[$__range])) or sum by (run) (last_over_time(jvm_cpu_count{service_name=\"spark-executor\",run=~\"$run\"}[$__range])) * 0",
+          "expr": "sum by (run) (max_over_time(jvm_gc_duration_seconds_count{service_name=\"spark-executor\",run=~\"$shown\",jvm_gc_action=\"end of major GC\"}[$__range])) or sum by (run) (last_over_time(jvm_cpu_count{service_name=\"spark-executor\",run=~\"$shown\"}[$__range])) * 0",
           "format": "table",
           "instant": true,
           "range": false
@@ -330,7 +384,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (run) (max_over_time(spark_executor_diskBytesSpilled{run=~\"$run\"}[$__range]))",
+          "expr": "sum by (run) (max_over_time(spark_executor_diskBytesSpilled{run=~\"$shown\"}[$__range]))",
           "format": "table",
           "instant": true,
           "range": false
@@ -341,7 +395,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (run) (max_over_time(spark_executor_shuffleBytesWritten{run=~\"$run\"}[$__range]))",
+          "expr": "sum by (run) (max_over_time(spark_executor_shuffleBytesWritten{run=~\"$shown\"}[$__range]))",
           "format": "table",
           "instant": true,
           "range": false
@@ -352,7 +406,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (run) (max_over_time((sum by (run) (spark_driver_tasks_succeeded{run=~\"$run\"}) or sum by (run) (spark_driver_tasks_failed{run=~\"$run\"}) * 0)[$__range:1s]))",
+          "expr": "max by (run) (max_over_time(spark_driver_tasks_succeeded{run=~\"$shown\"}[$__range])) or max by (run) (max_over_time(spark_driver_tasks_failed{run=~\"$shown\"}[$__range])) * 0",
           "format": "table",
           "instant": true,
           "range": false
@@ -363,7 +417,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (run) (max_over_time((sum by (run) (spark_driver_tasks_failed{run=~\"$run\"}) or sum by (run) (spark_driver_tasks_succeeded{run=~\"$run\"}) * 0)[$__range:1s]))",
+          "expr": "max by (run) (max_over_time(spark_driver_tasks_failed{run=~\"$shown\"}[$__range])) or max by (run) (max_over_time(spark_driver_tasks_succeeded{run=~\"$shown\"}[$__range])) * 0",
           "format": "table",
           "instant": true,
           "range": false
@@ -374,7 +428,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (run) (max_over_time(spark_driver_tasks_gcTime{run=~\"$run\"}[$__range])) / max by (run) (max_over_time(spark_driver_tasks_duration{run=~\"$run\"}[$__range]))",
+          "expr": "max by (run) (max_over_time(spark_driver_tasks_gcTime{run=~\"$shown\"}[$__range])) / max by (run) (max_over_time(spark_driver_tasks_duration{run=~\"$shown\"}[$__range]))",
           "format": "table",
           "instant": true,
           "range": false
@@ -385,7 +439,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (run) (max_over_time(spark_driver_tasks_maxInput{run=~\"$run\"}[$__range]))",
+          "expr": "max by (run) (max_over_time(spark_driver_tasks_maxInput{run=~\"$shown\"}[$__range]))",
           "format": "table",
           "instant": true,
           "range": false
@@ -396,7 +450,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (run) (max_over_time(spark_driver_tasks_maxOutput{run=~\"$run\"}[$__range]))",
+          "expr": "max by (run) (max_over_time(spark_driver_tasks_maxOutput{run=~\"$shown\"}[$__range]))",
           "format": "table",
           "instant": true,
           "range": false
@@ -407,7 +461,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (run) (max_over_time(spark_driver_tasks_maxShuffleRead{run=~\"$run\"}[$__range]))",
+          "expr": "max by (run) (max_over_time(spark_driver_tasks_maxShuffleRead{run=~\"$shown\"}[$__range]))",
           "format": "table",
           "instant": true,
           "range": false
@@ -418,7 +472,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (run) (max_over_time(spark_driver_tasks_maxShuffleWrite{run=~\"$run\"}[$__range]))",
+          "expr": "max by (run) (max_over_time(spark_driver_tasks_maxShuffleWrite{run=~\"$shown\"}[$__range]))",
           "format": "table",
           "instant": true,
           "range": false
@@ -1679,7 +1733,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "label_replace(label_replace(max by (container_name) (max_over_time(sum by (run, host_name) (spark_executor_threadpool_activeTasks{run=~\"$run\",host_name=~\"$host\"})[$__interval:1s]) * on (host_name) group_left (container_name) group by (host_name, container_name) (last_over_time(container_memory_usage_total_bytes{container_name=~\"spark-lab-spark-.+\",host_name!=\"\"}[$__range] @ end()))), \"name\", \"$1\", \"container_name\", \"spark-lab-spark-(.+)-1\"), \"name\", \"$1\", \"container_name\", \"spark-lab-spark-(worker-.+)\")",
+          "expr": "label_replace(label_replace(max by (container_name) (max_over_time(sum by (run, host_name) (spark_executor_threadpool_activeTasks{run=~\"$shown\",host_name=~\"$host\"})[$__interval:1s]) * on (host_name) group_left (container_name) group by (host_name, container_name) (last_over_time(container_memory_usage_total_bytes{container_name=~\"spark-lab-spark-.+\",host_name!=\"\"}[$__range] @ end()))), \"name\", \"$1\", \"container_name\", \"spark-lab-spark-(.+)-1\"), \"name\", \"$1\", \"container_name\", \"spark-lab-spark-(worker-.+)\")",
           "legendFormat": "{{name}}",
           "interval": "1s"
         }
@@ -1771,7 +1825,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(max_over_time((sum by (run) (spark_driver_tasks_succeeded{run=~\"$run\"}) or sum by (run) (spark_driver_tasks_failed{run=~\"$run\"}) * 0)[$__interval:1s]))",
+          "expr": "max(max_over_time((sum by (run) (spark_driver_tasks_succeeded{run=~\"$shown\"}) or sum by (run) (spark_driver_tasks_failed{run=~\"$shown\"}) * 0)[$__interval:1s]))",
           "legendFormat": "succeeded",
           "interval": "1s"
         },
@@ -1781,7 +1835,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(max_over_time((sum by (run) (spark_driver_tasks_failed{run=~\"$run\"}) or sum by (run) (spark_driver_tasks_succeeded{run=~\"$run\"}) * 0)[$__interval:1s]))",
+          "expr": "max(max_over_time((sum by (run) (spark_driver_tasks_failed{run=~\"$shown\"}) or sum by (run) (spark_driver_tasks_succeeded{run=~\"$shown\"}) * 0)[$__interval:1s]))",
           "legendFormat": "failed",
           "interval": "1s"
         }
@@ -2861,7 +2915,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (name) (label_replace(label_join(max_over_time(sum by (run, process, host_name) (spark_executor_diskBytesSpilled{run=~\"$run\",host_name=~\"$host\"})[$__interval:1s]) * on (host_name) group_left (container_name) group by (host_name, container_name) (last_over_time(container_memory_usage_total_bytes{container_name=~\"spark-lab-spark-.+\",host_name!=\"\"}[$__range] @ end())) or on (run, process, host_name) max_over_time(sum by (run, process, host_name) (spark_executor_diskBytesSpilled{run=~\"$run\",host_name=~\"$host\"})[$__interval:1s]), \"name\", \" \", \"container_name\", \"process\"), \"name\", \"$1\", \"name\", \"(?:spark-lab-spark-driver-1)? ?(?:spark-lab-spark-)?(.+)\"))",
+          "expr": "max by (name) (label_replace(label_join(max_over_time(sum by (run, process, host_name) (spark_executor_diskBytesSpilled{run=~\"$shown\",host_name=~\"$host\"})[$__interval:1s]) * on (host_name) group_left (container_name) group by (host_name, container_name) (last_over_time(container_memory_usage_total_bytes{container_name=~\"spark-lab-spark-.+\",host_name!=\"\"}[$__range] @ end())) or on (run, process, host_name) max_over_time(sum by (run, process, host_name) (spark_executor_diskBytesSpilled{run=~\"$shown\",host_name=~\"$host\"})[$__interval:1s]), \"name\", \" \", \"container_name\", \"process\"), \"name\", \"$1\", \"name\", \"(?:spark-lab-spark-driver-1)? ?(?:spark-lab-spark-)?(.+)\"))",
           "legendFormat": "{{name}}",
           "interval": "1s"
         }
@@ -2966,7 +3020,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(max_over_time(sum by (run) (spark_executor_shuffleBytesWritten{run=~\"$run\",host_name=~\"$host\"})[$__interval:1s]))",
+          "expr": "max(max_over_time(sum by (run) (spark_executor_shuffleBytesWritten{run=~\"$shown\",host_name=~\"$host\"})[$__interval:1s]))",
           "legendFormat": "written",
           "interval": "1s"
         },
@@ -2976,7 +3030,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(max_over_time(sum by (run) (spark_executor_shuffleRemoteBytesRead{run=~\"$run\",host_name=~\"$host\"} + spark_executor_shuffleLocalBytesRead{run=~\"$run\",host_name=~\"$host\"})[$__interval:1s]))",
+          "expr": "max(max_over_time(sum by (run) (spark_executor_shuffleRemoteBytesRead{run=~\"$shown\",host_name=~\"$host\"} + spark_executor_shuffleLocalBytesRead{run=~\"$shown\",host_name=~\"$host\"})[$__interval:1s]))",
           "legendFormat": "read",
           "interval": "1s"
         },
@@ -2986,7 +3040,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(max_over_time(sum by (run) (spark_executor_shuffleRemoteBytesRead{run=~\"$run\",host_name=~\"$host\"})[$__interval:1s]))",
+          "expr": "max(max_over_time(sum by (run) (spark_executor_shuffleRemoteBytesRead{run=~\"$shown\",host_name=~\"$host\"})[$__interval:1s]))",
           "legendFormat": "read from other workers",
           "interval": "1s"
         }
@@ -3194,7 +3248,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (name) (label_replace(label_join(max_over_time(sum by (run, process, host_name) (rate(jvm_gc_duration_seconds_sum{run=~\"$run\",host_name=~\"$host\"}[3s]))[$__interval:1s]) * on (host_name) group_left (container_name) group by (host_name, container_name) (last_over_time(container_memory_usage_total_bytes{container_name=~\"spark-lab-spark-.+\",host_name!=\"\"}[$__range] @ end())) or on (run, process, host_name) max_over_time(sum by (run, process, host_name) (rate(jvm_gc_duration_seconds_sum{run=~\"$run\",host_name=~\"$host\"}[3s]))[$__interval:1s]), \"name\", \" \", \"container_name\", \"process\"), \"name\", \"$1\", \"name\", \"(?:spark-lab-spark-driver-1)? ?(?:spark-lab-spark-)?(.+)\"))",
+          "expr": "max by (name) (label_replace(label_join(max_over_time(sum by (run, process, host_name) (rate(jvm_gc_duration_seconds_sum{run=~\"$shown\",host_name=~\"$host\"}[3s]))[$__interval:1s]) * on (host_name) group_left (container_name) group by (host_name, container_name) (last_over_time(container_memory_usage_total_bytes{container_name=~\"spark-lab-spark-.+\",host_name!=\"\"}[$__range] @ end())) or on (run, process, host_name) max_over_time(sum by (run, process, host_name) (rate(jvm_gc_duration_seconds_sum{run=~\"$shown\",host_name=~\"$host\"}[3s]))[$__interval:1s]), \"name\", \" \", \"container_name\", \"process\"), \"name\", \"$1\", \"name\", \"(?:spark-lab-spark-driver-1)? ?(?:spark-lab-spark-)?(.+)\"))",
           "legendFormat": "{{name}}",
           "interval": "1s"
         }
@@ -3418,7 +3472,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (name) (label_replace(label_join(max_over_time(sum by (run, process, host_name) (jvm_memory_used_bytes{jvm_memory_type=\"heap\",run=~\"$run\",host_name=~\"$host\"})[$__interval:1s]) * on (host_name) group_left (container_name) group by (host_name, container_name) (last_over_time(container_memory_usage_total_bytes{container_name=~\"spark-lab-spark-.+\",host_name!=\"\"}[$__range] @ end())) or on (run, process, host_name) max_over_time(sum by (run, process, host_name) (jvm_memory_used_bytes{jvm_memory_type=\"heap\",run=~\"$run\",host_name=~\"$host\"})[$__interval:1s]), \"name\", \" \", \"container_name\", \"process\"), \"name\", \"$1\", \"name\", \"(?:spark-lab-spark-driver-1)? ?(?:spark-lab-spark-)?(.+)\"))",
+          "expr": "max by (name) (label_replace(label_join(max_over_time(sum by (run, process, host_name) (jvm_memory_used_bytes{jvm_memory_type=\"heap\",run=~\"$shown\",host_name=~\"$host\"})[$__interval:1s]) * on (host_name) group_left (container_name) group by (host_name, container_name) (last_over_time(container_memory_usage_total_bytes{container_name=~\"spark-lab-spark-.+\",host_name!=\"\"}[$__range] @ end())) or on (run, process, host_name) max_over_time(sum by (run, process, host_name) (jvm_memory_used_bytes{jvm_memory_type=\"heap\",run=~\"$shown\",host_name=~\"$host\"})[$__interval:1s]), \"name\", \" \", \"container_name\", \"process\"), \"name\", \"$1\", \"name\", \"(?:spark-lab-spark-driver-1)? ?(?:spark-lab-spark-)?(.+)\"))",
           "legendFormat": "{{name}}",
           "interval": "1s"
         },
@@ -3428,7 +3482,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(max_over_time(jvm_memory_limit_bytes{jvm_memory_type=\"heap\",run=~\"$run\",host_name=~\"$host\",service_name=\"spark-executor\"}[$__interval:1s]))",
+          "expr": "max(max_over_time(jvm_memory_limit_bytes{jvm_memory_type=\"heap\",run=~\"$shown\",host_name=~\"$host\",service_name=\"spark-executor\"}[$__interval:1s]))",
           "legendFormat": "executor limit",
           "interval": "1s"
         }
@@ -3623,7 +3677,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (name) (label_replace(label_join(max_over_time(sum by (run, process, host_name) (jvm_gc_duration_seconds_count{run=~\"$run\",host_name=~\"$host\"})[$__interval:1s]) * on (host_name) group_left (container_name) group by (host_name, container_name) (last_over_time(container_memory_usage_total_bytes{container_name=~\"spark-lab-spark-.+\",host_name!=\"\"}[$__range] @ end())) or on (run, process, host_name) max_over_time(sum by (run, process, host_name) (jvm_gc_duration_seconds_count{run=~\"$run\",host_name=~\"$host\"})[$__interval:1s]), \"name\", \" \", \"container_name\", \"process\"), \"name\", \"$1\", \"name\", \"(?:spark-lab-spark-driver-1)? ?(?:spark-lab-spark-)?(.+)\"))",
+          "expr": "max by (name) (label_replace(label_join(max_over_time(sum by (run, process, host_name) (jvm_gc_duration_seconds_count{run=~\"$shown\",host_name=~\"$host\"})[$__interval:1s]) * on (host_name) group_left (container_name) group by (host_name, container_name) (last_over_time(container_memory_usage_total_bytes{container_name=~\"spark-lab-spark-.+\",host_name!=\"\"}[$__range] @ end())) or on (run, process, host_name) max_over_time(sum by (run, process, host_name) (jvm_gc_duration_seconds_count{run=~\"$shown\",host_name=~\"$host\"})[$__interval:1s]), \"name\", \" \", \"container_name\", \"process\"), \"name\", \"$1\", \"name\", \"(?:spark-lab-spark-driver-1)? ?(?:spark-lab-spark-)?(.+)\"))",
           "legendFormat": "{{name}}",
           "interval": "1s"
         }
@@ -3820,7 +3874,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (name) (label_replace(label_join(max_over_time(sum by (run, process, host_name) (jvm_gc_duration_seconds_count{run=~\"$run\",host_name=~\"$host\",jvm_gc_action=\"end of major GC\"} or jvm_cpu_count{run=~\"$run\",host_name=~\"$host\"} * 0)[$__interval:1s]) * on (host_name) group_left (container_name) group by (host_name, container_name) (last_over_time(container_memory_usage_total_bytes{container_name=~\"spark-lab-spark-.+\",host_name!=\"\"}[$__range] @ end())) or on (run, process, host_name) max_over_time(sum by (run, process, host_name) (jvm_gc_duration_seconds_count{run=~\"$run\",host_name=~\"$host\",jvm_gc_action=\"end of major GC\"} or jvm_cpu_count{run=~\"$run\",host_name=~\"$host\"} * 0)[$__interval:1s]), \"name\", \" \", \"container_name\", \"process\"), \"name\", \"$1\", \"name\", \"(?:spark-lab-spark-driver-1)? ?(?:spark-lab-spark-)?(.+)\"))",
+          "expr": "max by (name) (label_replace(label_join(max_over_time(sum by (run, process, host_name) (jvm_gc_duration_seconds_count{run=~\"$shown\",host_name=~\"$host\",jvm_gc_action=\"end of major GC\"} or jvm_cpu_count{run=~\"$shown\",host_name=~\"$host\"} * 0)[$__interval:1s]) * on (host_name) group_left (container_name) group by (host_name, container_name) (last_over_time(container_memory_usage_total_bytes{container_name=~\"spark-lab-spark-.+\",host_name!=\"\"}[$__range] @ end())) or on (run, process, host_name) max_over_time(sum by (run, process, host_name) (jvm_gc_duration_seconds_count{run=~\"$shown\",host_name=~\"$host\",jvm_gc_action=\"end of major GC\"} or jvm_cpu_count{run=~\"$shown\",host_name=~\"$host\"} * 0)[$__interval:1s]), \"name\", \" \", \"container_name\", \"process\"), \"name\", \"$1\", \"name\", \"(?:spark-lab-spark-driver-1)? ?(?:spark-lab-spark-)?(.+)\"))",
           "legendFormat": "{{name}}",
           "interval": "1s"
         }

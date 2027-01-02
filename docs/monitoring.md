@@ -15,6 +15,8 @@ How to read the charts of Grafana, and where to find the logs of each run.
 
 Click a run in the table to zoom in on it, or click its `App ID` to open it in the History Server. You can also choose one or more applications in `App ID` at the top, where you can search by the ID or by the name of the experiment. To see only some of the containers, choose them in `Container` at the top. The charts and logs of the driver and the executors follow it, but the table of runs and the finished tasks do not change. Each container has the same colour in every chart, and an executor has the colour of its worker.
 
+The table shows the latest 350 runs of the time range, and the charts of the driver and the executors follow it. To see more, choose 1000 or all of them in `Show` at the top. `App ID` always lists every run, so you can also choose an older one there.
+
 Each session of `task sql` is a run too, named `spark-sql/<date>-<time>`. This does not work if you start `spark-sql` yourself inside the container.
 
 ### Read the charts
@@ -27,7 +29,7 @@ Each session of `task sql` is a run too, named `spark-sql/<date>-<time>`. This d
 ### What it costs
 
 - **Time and memory:** it adds about 2 seconds to each run and uses about 400 MB of memory. Only compare the times of runs that both had it on, or both had it off.
-- **Long time ranges are slow:** it can only use 1 CPU, to leave the others to Spark. The last hour loads in about 1 second, but 7 days can take 45 seconds, and with 30 days some charts do not load.
+- **Long time ranges are slow:** it can only use 1 CPU, to leave the others to Spark. The last hour loads in about 1 second, but 7 days with hundreds of runs take 2 minutes or more, and the heap and garbage collection charts may not load. To make it faster, choose a run in `App ID`: with only one, 7 days take about 10 seconds. The charts also refresh less often when the range is longer.
 - **Disk:** its image is about 1 GB to download. Metrics are kept for a year, or until they use 2 GB. Logs have no limit. Both survive `task down`. To delete them, run `docker volume rm spark-lab_monitoring-data` with the cluster stopped.
 - **Access:** the monitoring container can control Docker through its socket, which it needs to read the metrics of the containers.
 

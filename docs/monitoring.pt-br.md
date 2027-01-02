@@ -15,6 +15,8 @@ O `task up` também inicia o Grafana, em <http://localhost:3000>. No [tamanho](.
 
 Clique em uma execução na tabela para ver só o período dela, ou no `App ID` dela para abri-la no History Server. Você também pode escolher uma ou mais aplicações em `App ID`, no topo, e pesquisar pelo ID ou pelo nome do experimento. Para ver só alguns containers, escolha-os em `Container`, no topo. Os gráficos e os logs do driver e dos executors acompanham a escolha, mas a tabela de execuções e as tasks finalizadas não mudam. Cada container tem a mesma cor em todos os gráficos, e um executor tem a cor do worker dele.
 
+A tabela mostra as 350 execuções mais recentes do período, e os gráficos do driver e dos executors acompanham a tabela. Para ver mais, escolha 1000 ou todas em `Show`, no topo. O `App ID` sempre lista todas as execuções, então você também pode escolher nele uma mais antiga.
+
 Cada sessão do `task sql` também é uma execução, com o nome `spark-sql/<data>-<hora>`. Isso não funciona se você iniciar o `spark-sql` por conta própria dentro do container.
 
 ### Leia os gráficos
@@ -27,7 +29,7 @@ Cada sessão do `task sql` também é uma execução, com o nome `spark-sql/<dat
 ### Quanto custa
 
 - **Tempo e memória:** o monitoramento acrescenta cerca de 2 segundos a cada execução e usa cerca de 400 MB de memória. Só compare os tempos de execuções em que ele estava ligado nas duas, ou desligado nas duas.
-- **Períodos longos são lentos:** ele só pode usar 1 CPU, para deixar as outras para o Spark. A última hora carrega em cerca de 1 segundo, mas 7 dias podem levar 45 segundos, e com 30 dias alguns gráficos não carregam.
+- **Períodos longos são lentos:** ele só pode usar 1 CPU, para deixar as outras para o Spark. A última hora carrega em cerca de 1 segundo, mas 7 dias com centenas de execuções levam 2 minutos ou mais, e os gráficos do heap e dos garbage collections podem não carregar. Para acelerar, escolha uma execução em `App ID`: com uma só, 7 dias levam cerca de 10 segundos. Os gráficos também são atualizados com menos frequência quando o período é maior.
 - **Disco:** a imagem dele tem cerca de 1 GB para baixar. As métricas são mantidas por um ano, ou até ocuparem 2 GB. Os logs não têm limite. Ambos continuam lá depois do `task down`. Para apagá-los, execute `docker volume rm spark-lab_monitoring-data` com o cluster parado.
 - **Acesso:** o container de monitoramento pode controlar o Docker pelo socket, que ele usa para ler as métricas dos containers.
 

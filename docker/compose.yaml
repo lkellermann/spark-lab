@@ -120,13 +120,15 @@ services:
       OTELCOL_EXTRA_ARGS: --config=file:/etc/spark-lab/otelcol.yaml
       # Keep a year instead of 15 days (Loki has no limit), and end the lines of a run
       # 3 seconds after its last value instead of 5 minutes.
-      # The last two keep a chart of many days from using all the memory. Prometheus gets 40% of it.
+      # The next two keep a chart of many days from using all the memory. Prometheus gets 40% of it.
+      # The last one is for ts_of_last_over_time, which finds the latest runs quickly.
       PROMETHEUS_EXTRA_ARGS: >-
         --storage.tsdb.retention.time=1y
         --storage.tsdb.retention.size=2GB
         --query.lookback-delta=3s
         --query.max-concurrency=2
         --auto-gomemlimit.ratio=0.4
+        --enable-feature=promql-experimental-functions
       GF_DATAPROXY_TIMEOUT: 120 # seconds, for the same charts
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/spark-lab/dashboards/spark-lab.json
     volumes:
