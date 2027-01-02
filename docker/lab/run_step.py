@@ -1,8 +1,8 @@
 """Runs a step file on a ready-made Spark session, the way a Databricks notebook gets one."""
 
-import ast
 import json
 import os
+import runpy
 import sys
 import time
 import traceback
@@ -42,25 +42,6 @@ def check_executor_size(spark):
         )
 
 
-def run(step_file):
-    """Runs a step, with the number of rows that docker/config has for this size of the cluster.
-
-    The steps have the one for medium, so their code is the same on every size.
-    """
-    with open(step_file) as file:
-        step = ast.parse(file.read(), step_file)
-    if rows := os.environ.get("ROWS"):
-        for line in step.body:
-            if not isinstance(line, ast.Assign):
-                continue
-            name = ast.unparse(line.targets[0])
-            if name in ("ROWS", "EXPECTED_ROWS"):
-                line.value = ast.copy_location(ast.Constant(int(rows)), line.value)
-                print(f"{name} = {int(rows):,}, the load for {os.environ['SIZE']}.", flush=True)
-    code = compile(step, step_file, "exec")
-    exec(code, {"__name__": "__main__", "__file__": step_file})  # noqa: S102
-
-
 def show(error):
     """Prints the error of a step, as Python does when it ends with one. Returns the exit status."""
     sys.stdout.flush()  # what the step printed comes first
@@ -95,7 +76,7 @@ start = time.monotonic()
 status = 1
 try:
     sys.argv = [step_file]
-    run(step_file)
+    runpy.run_path(step_file, run_name="__main__")
     status = 0
 except (Exception, SystemExit) as error:
     status = show(error)  # now, and not at the end, to see it before the pause

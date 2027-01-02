@@ -78,7 +78,7 @@ The cluster has four sizes, for Docker with different resources. To use another 
 - **1 CPU and 1 GB stay free,** for the virtual machine of Docker, the Spark Master, the History Server and [Grafana](docs/monitoring.md). On `xsmall`, which has only 2 CPUs, it is 0.25 CPU. On `small`, another 0.75 GB stays free for Grafana.
 - **Every experiment works on every size.** The amount of data changes with the size, so the problem shows up on all of them. After you change the size, the next run of each experiment generates its data again. The `SOLUTION.md` of each one has its numbers on every size.
 
-Everything that depends on the size is in [docker/config](docker/config), with one file for each: the CPUs, the memory and the rows of each experiment.
+The CPUs and the memory of each size are in [docker/config](docker/config), with one file for each. The number of rows is in the `rows.conf` of each experiment.
 
 ### Other ways to get the lab
 
@@ -181,7 +181,7 @@ That link only works while the application runs. If it ends before you can open 
 
 Grafana starts with the cluster. It uses about 400 MB of memory and adds about 2 seconds to each run, so you can leave it out with `task up MONITORING=false`. See [how to read its charts and the logs](docs/monitoring.md).
 
-**If you know Databricks,** `problem.py` and the other steps are notebooks, in the Databricks source format. `compute.conf` is the Spark config of the cluster, and `<step>.conf` is the one of a single step.
+**If you know Databricks,** `problem.py` and the other steps are notebooks, in the Databricks source format. `compute.conf` is the Spark config of the cluster, and `<step>.conf` is the one of a single step. The number of rows is a Spark setting too: `spark.lab.rows`, with the value of `rows.conf`.
 
 ## Contribute
 

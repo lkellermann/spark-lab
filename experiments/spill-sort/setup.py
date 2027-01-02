@@ -1,5 +1,5 @@
 # Databricks notebook source
-# Generates the events table: 12 million rows, the same on every run.
+# Generates the events table, the same on every run.
 
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
@@ -7,7 +7,7 @@ from pyspark.sql import functions as F
 spark = SparkSession.builder.getOrCreate()
 
 EVENTS = "/opt/spark/data/spill-sort/events"
-ROWS = 12_000_000
+ROWS = int(spark.conf.get("spark.lab.rows"))  # from rows.conf
 
 # COMMAND ----------
 

@@ -1,4 +1,4 @@
-"""Tests of the sizes of the cluster, in docker/config, and of the load of each experiment."""
+"""Tests of the sizes of the cluster, in docker/config, and of the rows of each experiment."""
 
 import re
 from pathlib import Path
@@ -10,9 +10,13 @@ SIZES = ["xsmall", "small", "medium", "large"]
 EXPERIMENTS = sorted(path.parent for path in ROOT.glob("experiments/[!_]*/setup.py"))
 
 
-def read_size(name):
-    lines = (ROOT / f"docker/config/{name}.env").read_text().splitlines()
+def read(path):
+    lines = path.read_text().splitlines()
     return dict(line.split("=", 1) for line in lines if line and not line.startswith("#"))
+
+
+def read_size(name):
+    return read(ROOT / f"docker/config/{name}.env")
 
 
 def gigabytes(value):
@@ -21,7 +25,7 @@ def gigabytes(value):
 
 def test_every_file_is_a_known_size():
     assert sorted(path.stem for path in ROOT.glob("docker/config/*.env")) == sorted(SIZES)
-    settings = [{key for key in read_size(name) if not key.endswith("_ROWS")} for name in SIZES]
+    settings = [read_size(name).keys() for name in SIZES]
     assert all(keys == settings[0] for keys in settings), "A setting is missing in a size."
 
 
@@ -92,32 +96,18 @@ def test_the_reference_has_the_limits_of_each_container(container, describe):
     assert f"| {container} | {row} |" in (ROOT / "experiments/README.md").read_text()
 
 
-def rows_name(experiment):
-    return experiment.name.upper().replace("-", "_") + "_ROWS"
-
-
-def load(experiment, size):
-    medium = re.search(r"^ROWS = ([\d_]+)$", (experiment / "setup.py").read_text(), re.MULTILINE)[1]
-    return int(read_size(size).get(rows_name(experiment), medium))
+@pytest.mark.parametrize("experiment", EXPERIMENTS, ids=lambda path: path.name)
+def test_the_rows_grow_with_the_size(experiment):
+    rows = read(experiment / "rows.conf")
+    assert list(rows) == SIZES
+    numbers = [int(number) for number in rows.values()]
+    assert numbers == sorted(set(numbers))
 
 
 @pytest.mark.parametrize("experiment", EXPERIMENTS, ids=lambda path: path.name)
-def test_the_load_grows_with_the_size(experiment):
-    rows = [load(experiment, name) for name in SIZES]
-    assert rows == sorted(set(rows))
-
-
-@pytest.mark.parametrize("experiment", EXPERIMENTS, ids=lambda path: path.name)
-def test_the_solution_has_the_load_of_each_size(experiment):
-    rows = [f"{load(experiment, name):,}" for name in SIZES]
+def test_the_solution_has_the_rows_of_each_size(experiment):
+    rows = [f"{int(number):,}" for number in read(experiment / "rows.conf").values()]
     assert f"| Rows | {' | '.join(rows)} |" in (experiment / "SOLUTION.md").read_text()
-
-
-def test_the_load_is_written_once():
-    names = {rows_name(experiment) for experiment in EXPERIMENTS}
-    for size in SIZES:
-        rows = {name for name in read_size(size) if name.endswith("_ROWS")}
-        assert rows == (set() if size == "medium" else names), "The one for medium is in setup.py."
 
 
 @pytest.mark.parametrize("name", SIZES)

@@ -17,7 +17,7 @@
 ### For a new experiment
 
 - [ ] On the default cluster, the Spark UI shows the problem, and shows that each solution fixes it
-- [ ] `docker/config` has its rows for every size, and I said below which sizes I tried
+- [ ] `rows.conf` has its rows for every size, and I said below which sizes I tried
 - [ ] Its `README.md` only describes the symptoms, and `SOLUTION.md` has the cause and the numbers that I measured
 - [ ] `setup.py` generates the same data on every run
 - [ ] It is in the tables of `README.md` and `README.pt-br.md`

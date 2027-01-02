@@ -78,7 +78,11 @@ submit() {
   # The number of cores, as Spark sets it by itself. But it counts the workers that it has found, and a step can start
   # before it finds them all. Then the same step would have another number of tasks in each run.
   local cores=$(((WORKERS > 0 ? WORKERS : 1) * SPARK_WORKER_CORES))
-  args=(--conf "spark.default.parallelism=$((cores > 2 ? cores : 2))" ${args[@]+"${args[@]}"})
+  args=(
+    --conf "spark.default.parallelism=$((cores > 2 ? cores : 2))"
+    --conf "spark.lab.rows=$rows"
+    ${args[@]+"${args[@]}"}
+  )
 
   # The application has no id yet, so the driver logs start in a folder of the run.
   # run_step.py adds a link to the folder of the application, and otelcol.yaml reads both.
@@ -98,7 +102,7 @@ submit() {
   echo "Starting $exp / $1 on $SIZE..."
   local status=0
   {
-    RUN_LOGS=$logs ROWS=$load spark-submit \
+    RUN_LOGS=$logs spark-submit \
       --name "$exp / $1" \
       --conf "spark.driver.defaultJavaOptions=$driver_java" \
       --conf "spark.executor.defaultJavaOptions=$executor_java" \
@@ -122,16 +126,18 @@ submit() {
 }
 
 generate_data() {
+  echo "Generating the data for $exp, with $rows rows..."
   rm -f "$ready"
   HOLD='' submit setup
   mkdir -p "$(dirname "$ready")"
-  echo "$load" > "$ready"
+  echo "$rows" > "$ready"
 }
 
-# The rows for this size, such as SPILL_SORT_ROWS in docker/config. Without them, run_step.py leaves the ones of setup.py.
-load=${exp//-/_}_ROWS
-load=${load^^}
-load=${!load:-}
+# The rows for this size of the cluster. The steps read them as spark.lab.rows.
+rows=$(grep "^$SIZE=" "$dir/rows.conf" | cut -d= -f2) || {
+  echo "experiments/$exp/rows.conf needs a line for this size, such as $SIZE=1_000_000" >&2
+  exit 1
+}
 wait_for_turn "$exp / $step"
 
 if [ "$step" = setup ]; then
@@ -139,9 +145,8 @@ if [ "$step" = setup ]; then
   exit
 fi
 
-# Generate the data on the first run, or when setup.py or the load changed since then, such as with another size.
-if [ -f "$dir/setup.py" ] && { [ ! "$ready" -nt "$dir/setup.py" ] || [ "$(< "$ready")" != "$load" ]; }; then
-  echo "Generating the data for $exp..."
+# Generate the data on the first run, or when setup.py or the number of rows changed since then, as with another size.
+if [ -f "$dir/setup.py" ] && { [ ! "$ready" -nt "$dir/setup.py" ] || [ "$(< "$ready")" != "$rows" ]; }; then
   generate_data
 fi
 

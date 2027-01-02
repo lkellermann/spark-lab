@@ -7,8 +7,9 @@ from pyspark.sql import SparkSession
 spark = SparkSession.builder.getOrCreate()
 
 TABLE = "/opt/spark/data/<folder-name>/<table>"
+ROWS = int(spark.conf.get("spark.lab.rows"))  # from rows.conf
 
 # COMMAND ----------
 
 spark.sparkContext.setJobDescription("Generate <table>")
-spark.range(1_000).write.mode("overwrite").parquet(TABLE)
+spark.range(ROWS).write.mode("overwrite").parquet(TABLE)

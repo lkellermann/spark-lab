@@ -53,7 +53,7 @@ services:
     # Only here: the other services reuse the same image.
     build: .
     entrypoint: ["/opt/spark/lab/start-driver.sh"]
-    env_file: ./config/${SIZE:-medium}.env # for lab/submit.sh, which reads the load
+    env_file: ./config/${SIZE:-medium}.env # for lab/submit.sh, which puts its values in the .conf files
     environment:
       <<: *worker # for a single node
       SPARK_DRIVER_MEMORY: ${DRIVER_HEAP}

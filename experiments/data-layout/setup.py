@@ -1,5 +1,5 @@
 # Databricks notebook source
-# Generates the incidents table: 5 million rows, partitioned by day, the same on every run.
+# Generates the incidents table, partitioned by day, the same on every run.
 
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
@@ -7,7 +7,7 @@ from pyspark.sql import functions as F
 spark = SparkSession.builder.getOrCreate()
 
 INCIDENTS = "/opt/spark/data/data-layout/incidents"
-ROWS = 5_000_000
+ROWS = int(spark.conf.get("spark.lab.rows"))  # from rows.conf
 STATES = (
     "AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO "
     "MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY"
