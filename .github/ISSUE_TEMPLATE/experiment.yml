@@ -30,7 +30,7 @@ body:
     id: data
     attributes:
       label: How could it happen in the lab?
-      description: The data is generated, and the default cluster has 2 workers with 4 cores and 4 GB each. Leave it empty if you do not know.
+      description: The data is generated, and the default cluster has 2 workers with 3 cores and 7 GB each. Leave it empty if you do not know.
   - type: checkboxes
     id: author
     attributes:

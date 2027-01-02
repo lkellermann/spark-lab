@@ -32,15 +32,17 @@ Copie [experiments/_template](experiments/_template) para `experiments/<nome>`, 
 |---|---|
 | `README.md` | O incidente, e perguntas que a Spark UI pode responder. Descreva só os sintomas, não a causa |
 | `setup.py` | Gera os dados. Mantenha-os pequenos, e iguais em toda execução |
+| `rows.conf` | O número de linhas em cada [tamanho](README.pt-br.md#escolha-um-tamanho). O código o lê como `spark.lab.rows` |
 | `problem.py` | O job com o problema |
-| `compute.conf` | As configurações do Spark de todas as etapas. Para uma única etapa, use `<etapa>.conf` |
+| `compute.conf` | As configurações do Spark de todas as etapas. Para uma única etapa, use `<etapa>.conf`. Um valor pode vir do tamanho do cluster, como `${WORKER_MAX_HEAP}` |
 | `solution_1_<nome_curto>.py` | Uma correção. Adicione um arquivo para cada uma |
-| `SOLUTION.md` | A causa, o custo de cada correção e os números esperados no cluster padrão |
+| `SOLUTION.md` | A causa, o custo de cada correção e a carga e os números esperados em cada tamanho |
 
 O [spill-sort](experiments/spill-sort) é um exemplo completo. Quando o seu funcionar:
 
-1. Execute `task test EXP=<nome>`, que executa todas as etapas.
-2. Adicione-o à tabela do [README.md](README.md#solve-an-experiment) e do [README.pt-br.md](README.pt-br.md#resolva-um-experimento). O `task list` o encontra sozinho.
+1. Execute `task test EXP=<nome>`, que executa todas as etapas. Se puder, teste também outro tamanho, como `task up SIZE=small`.
+2. Escreva a carga dele e os números que você mediu no `SOLUTION.md` dele, em inglês. Para um tamanho que você não executou, escreva `not measured`.
+3. Adicione-o à tabela do [README.md](README.md#solve-an-experiment) e do [README.pt-br.md](README.pt-br.md#resolva-um-experimento). O `task list` o encontra sozinho.
 
 ## Verifique as suas mudanças
 
@@ -53,7 +55,7 @@ O [spill-sort](experiments/spill-sort) é um exemplo completo. Quando o seu func
 | `task release:test` | Testa os scripts que calculam as [versões](docs/maintaining.pt-br.md#publique-uma-versão) e listam as dependências |
 | `task deps` | Lista do que o lab [depende](docs/maintaining.pt-br.md#atualize-as-dependências), e o que o Dependabot não atualiza |
 
-As verificações cobrem Python, Markdown, scripts shell, o Dockerfile, o Docker Compose e o GitHub Actions. Cada pull request também passa por elas, além de executar os experimentos que ele muda. Se ele mudar o cluster, que é o `docker/`, o `taskfile.dist.yml` ou a própria CI, executa todos. Toda segunda-feira, a CI executa tudo na `main`.
+As verificações cobrem Python, Markdown, scripts shell, o Dockerfile, o Docker Compose e o GitHub Actions. Cada pull request também passa por elas, além de executar os experimentos que ele muda. Se ele mudar o cluster, que é o `docker/` (exceto o `docker/monitoring`), o `taskfile.dist.yml` ou a própria CI, executa todos. Toda segunda-feira, a CI executa tudo na `main`.
 
 O scan procura vulnerabilidades conhecidas e falha se houver uma crítica que já tem correção. Atualize o pacote ou, se a vulnerabilidade não afetar o lab, aceite-a no [.grype.yaml](.grype.yaml), com o motivo. O [SECURITY.md](SECURITY.md), em inglês, explica as regras.
 

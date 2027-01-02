@@ -12,7 +12,7 @@ The last change on record is a commit called "tune shuffle partitions".
 task run EXP=spill-sort
 ```
 
-The first run also generates the data. Open the Spark UI from the links printed in the terminal; the History Server needs a few seconds after the run ends. The code is in `problem.py`, and the cluster settings are in `compute.conf`.
+The first run also generates the data. When it ends, open the Spark UI from the `Spark UI afterwards` link, which can need a few seconds to work. The code is in `problem.py`, and the cluster settings are in `compute.conf`.
 
 ## Investigate
 
@@ -21,7 +21,7 @@ The first run also generates the data. Open the Spark UI from the links printed 
 3. **Stages > the slowest stage:** compare the tasks in Summary Metrics. Is one much slower than the rest, or are they all alike?
 4. **Same page:** some rows in Summary Metrics only appear when something goes wrong. Which ones are here, and what do they mean?
 5. **SQL / DataFrame:** open the query and find the operator that reports the same symptom.
-6. **Executors:** how much memory does each executor have, and how many tasks share it at once?
+6. **Executors:** look at *Storage Memory* and *Cores*. How much memory does each executor have, and how many tasks share it at once?
 
 Write down your diagnosis before you go on.
 
@@ -29,7 +29,7 @@ Write down your diagnosis before you go on.
 
 Two different changes solve this: one in the code, one in the cluster. Try your own in `problem.py` or `compute.conf`, run it again, and compare both runs in the [History Server](http://localhost:18080).
 
-It is fixed when the rows from question 4 are gone. If you changed the number of partitions and they are still there, compare it with the number of tasks that the stage really had.
+It is fixed when the rows from question 4 are gone. If you changed the number of partitions and the rows are still there, compare the number you chose with the number of tasks in the stage.
 
 Then run the solutions, and read `SOLUTION.md`:
 

@@ -10,6 +10,7 @@ ready=/opt/spark/data/$exp/.ready
 work=/opt/spark/work # executor-logs/
 
 source /opt/spark/lab/monitoring.sh
+source /opt/spark/lab/wait_for_turn.sh
 
 if [ ! -f "$dir/$step.py" ]; then
   echo "Not found: experiments/$exp/$step.py" >&2
@@ -34,21 +35,54 @@ hide_noise() (
     / WARN NativeCodeLoader: Unable to load native-hadoop library/ { next }
     / WARN SparkStringUtils: Truncated the string representation of a plan/ { next }
     / WARN io\.opentelemetry\.sdk\.resources\.ResourceBuilder - Removing entity association/ { next }
+    # When an application ends, late messages can arrive after the part that reads them is gone. They are harmless.
+    / WARN StandaloneSchedulerBackend.*: Skipping onDisconnected RemoveExecutor call because the scheduler is stopping/ { next }
+    / ERROR TransportRequestHandler: Error while invoking RpcHandler#receive\(\) for one-way message/ { held = $0; next }
+    held && /SparkException: Could not find AppClient/ { held = ""; hidden = 1; next }
+    held { print held; held = "" }
+    hidden && /^[ \t]+at / { next }
+    { hidden = 0 }
     { print; fflush() }
+    END { if (held) print held }
   '
 )
+
+# Prints the key=value lines of a .conf file, without the comments.
+# It replaces names such as ${WORKER_MAX_HEAP} with their value for this size of the cluster, from docker/config.
+settings() {
+  [ -f "$1" ] || return 0
+  awk -v file="${1#/opt/spark/}" '
+    function fail(message) { print file ": " message > "/dev/stderr"; exit 1 }
+    /^#/ || /^$/ { next }
+    !/^[^ =]+=/ { fail("this line is not like key=value: " $0) }
+    {
+      while (match($0, /\$\{[A-Z_]+\}/)) {
+        name = substr($0, RSTART + 2, RLENGTH - 3)
+        if (!(name in ENVIRON)) fail("docker/config has no " name)
+        $0 = substr($0, 1, RSTART - 1) ENVIRON[name] substr($0, RSTART + RLENGTH)
+      }
+      print
+    }
+  ' "$1"
+}
 
 submit() {
   # compute.conf applies to every step; <step>.conf overrides it.
   # These become --conf flags because --properties-file would replace spark-defaults.conf.
-  local args=() key value
-  for file in "$dir/compute.conf" "$dir/$1.conf"; do
-    [ -f "$file" ] || continue
-    while read -r key value || [ -n "$key" ]; do
-      if [ -z "$key" ] || [[ $key == \#* ]]; then continue; fi
-      args+=(--conf "$key=$value")
-    done < "$file"
-  done
+  local args=() conf setting
+  conf=$(settings "$dir/compute.conf" && settings "$dir/$1.conf")
+  while read -r setting; do
+    if [ -n "$setting" ]; then args+=(--conf "$setting"); fi
+  done <<< "$conf"
+
+  # The number of cores, as Spark sets it by itself. But it counts the workers that it has found, and a step can start
+  # before it finds them all. Then the same step would have another number of tasks in each run.
+  local cores=$(((WORKERS > 0 ? WORKERS : 1) * SPARK_WORKER_CORES))
+  args=(
+    --conf "spark.default.parallelism=$((cores > 2 ? cores : 2))"
+    --conf "spark.lab.rows=$rows"
+    ${args[@]+"${args[@]}"}
+  )
 
   # The application has no id yet, so the driver logs start in a folder of the run.
   # run_step.py adds a link to the folder of the application, and otelcol.yaml reads both.
@@ -59,13 +93,13 @@ submit() {
 
   # These are the default options so that experiments can still set extraJavaOptions.
   # Executors start in their own folder of executor-logs, where gc.log ends up.
-  local driver_java="-Xlog:gc*:file=$logs/driver/gc.log:time,uptime,level,tags"
+  local driver_java="$DRIVER_JAVA_OPTS -Xlog:gc*:file=$logs/driver/gc.log:time,uptime,level,tags"
   local executor_java='-Xlog:gc*:file=gc.log:time,uptime,level,tags'
   add_monitoring "$run"
 
   # Show stdout and the useful part of stderr, and keep a complete copy of each. With -i, Ctrl+C does not stop
   # the copies before the driver has written its last lines.
-  echo "Starting $exp / $1..."
+  echo "Starting $exp / $1 on $SIZE..."
   local status=0
   {
     RUN_LOGS=$logs spark-submit \
@@ -92,20 +126,27 @@ submit() {
 }
 
 generate_data() {
+  echo "Generating the data for $exp, with $rows rows..."
   rm -f "$ready"
   HOLD='' submit setup
   mkdir -p "$(dirname "$ready")"
-  touch "$ready"
+  echo "$rows" > "$ready"
 }
+
+# The rows for this size of the cluster. The steps read them as spark.lab.rows.
+rows=$(grep "^$SIZE=" "$dir/rows.conf" | cut -d= -f2) || {
+  echo "experiments/$exp/rows.conf needs a line for this size, such as $SIZE=1_000_000" >&2
+  exit 1
+}
+wait_for_turn "$exp / $step"
 
 if [ "$step" = setup ]; then
   generate_data
   exit
 fi
 
-# Generate the data on the first run, or when setup.py changed since then.
-if [ -f "$dir/setup.py" ] && [ ! "$ready" -nt "$dir/setup.py" ]; then
-  echo "Generating the data for $exp..."
+# Generate the data on the first run, or when setup.py or the number of rows changed since then, as with another size.
+if [ -f "$dir/setup.py" ] && { [ ! "$ready" -nt "$dir/setup.py" ] || [ "$(< "$ready")" != "$rows" ]; }; then
   generate_data
 fi
 

@@ -23,17 +23,12 @@ def hold():
         print("There is no terminal to read from, so it stops now.", flush=True)
 
 
-def ask_master():
-    """Returns what the master knows about the workers and the applications."""
-    with urlopen("http://localhost:8080/json/", timeout=5) as response:
-        return json.load(response)
-
-
 def check_executor_size(spark):
     """Stops a run that would wait forever, because its executors do not fit in any worker."""
     asked = spark.sparkContext.getConf().get("spark.executor.memory", "1g")
     try:
-        workers = ask_master()["workers"]
+        with urlopen("http://spark-master:8080/json/", timeout=5) as response:
+            workers = json.load(response)["workers"]  # what the master knows about them
     except OSError:
         return  # Spark still says that the application is waiting
     alive = [worker["memory"] for worker in workers if worker["state"] == "ALIVE"]
@@ -45,36 +40,6 @@ def check_executor_size(spark):
             f"but each worker has {max(alive) / 1024:g}g.\n"
             "Use a smaller value in compute.conf, or in the .conf file of this step."
         )
-
-
-def wait_for_cores(app_id):
-    """Waits for the application that uses the cores of the cluster, and says once which one it is.
-
-    If the step started without cores, Spark would only repeat a warning that blames the workers.
-    """
-    told = set()
-    start = time.monotonic()
-    while True:
-        try:
-            names = {app["id"]: app["name"] for app in ask_master()["activeapps"] if app["cores"]}
-        except OSError:
-            return
-        # Without another application, the cause is a different one, and Spark warns about it.
-        if app_id in names or not names:
-            return
-        # One that just ended can keep its cores for a moment.
-        if time.monotonic() - start > 2 and not told.issuperset(names):
-            told.update(names)
-            name = ", ".join(names.values())
-            print(f"Waiting for {name}, which is using the cores of the cluster.")
-            print("This run starts when it ends.", end=" ")
-            if name == "spark-sql":
-                print("To leave a SQL session, type exit; in its terminal.")
-                print("If you closed that terminal, 'task sql' offers to stop the session.\n")
-            else:
-                print("If it ran with HOLD=true, press Enter in its terminal.\n")
-            sys.stdout.flush()
-        time.sleep(0.5)
 
 
 def show(error):
@@ -106,8 +71,6 @@ check_executor_size(spark)
 print(f"\n{app_name}")
 print(f"  Spark UI while it runs:  http://localhost:9090/proxy/{app_id}/jobs/")
 print(f"  Spark UI afterwards:     {history_url}\n", flush=True)
-
-wait_for_cores(app_id)
 
 start = time.monotonic()
 status = 1

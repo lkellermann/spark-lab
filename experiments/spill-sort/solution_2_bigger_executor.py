@@ -9,8 +9,8 @@ EVENTS = "/opt/spark/data/spill-sort/events"
 
 # COMMAND ----------
 
-# "We have 8 cores, so 8 partitions."
-spark.conf.set("spark.sql.shuffle.partitions", 8)
+# "One partition per core."
+spark.conf.set("spark.sql.shuffle.partitions", spark.sparkContext.defaultParallelism)
 
 # COMMAND ----------
 

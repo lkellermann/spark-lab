@@ -1,5 +1,5 @@
 # Databricks notebook source
-# Generates the orders table: 20 million rows, one folder per day, the same on every run.
+# Generates the orders table, one folder per day, the same on every run.
 
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
@@ -7,7 +7,7 @@ from pyspark.sql import functions as F
 spark = SparkSession.builder.getOrCreate()
 
 ORDERS = "/opt/spark/data/partition-pruning/orders"
-ROWS = 20_000_000
+ROWS = int(spark.conf.get("spark.lab.rows"))  # from rows.conf
 
 # COMMAND ----------
 

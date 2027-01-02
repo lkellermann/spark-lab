@@ -12,7 +12,7 @@ The table was partitioned by day two years ago, when only the daily dashboard ex
 task run EXP=data-layout
 ```
 
-The first run also generates the data. Open the Spark UI from the links printed in the terminal; the History Server needs a few seconds after the run ends. The code is in `problem.py`, and the cluster settings are in `compute.conf`.
+The first run also generates the data. When it ends, open the Spark UI from the `Spark UI afterwards` link, which can need a few seconds to work. The code is in `problem.py`, and the cluster settings are in `compute.conf`.
 
 ## Investigate
 
@@ -26,7 +26,7 @@ Write down your diagnosis before you go on.
 
 ## Fix it
 
-Both dashboards need to be fast, so partitioning by state instead of by day only moves the problem. Find a layout that helps both, write a copy of the table with it, and run the same queries on the copy.
+Both dashboards need to be fast, so a layout that only helps the new one is not enough. Find one that helps both, write a copy of the table with it, and run the same queries on the copy.
 
 It is fixed when the state dashboard skips most of the files, and the daily one still does.
 

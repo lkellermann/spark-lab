@@ -9,24 +9,32 @@ How to read the charts of Grafana, and where to find the logs of each run.
 `task up` also starts Grafana, at <http://localhost:3000>. The Spark Lab dashboard has:
 
 - **Containers:** the CPU, memory, disk writes and network of each one, and the free disk space.
-- **JVM:** the heap and garbage collections of the driver and the executors.
+- **JVM:** the heap, which is the memory of Java, and the garbage collections, which free it, for the driver and the executors.
 - **Tasks:** the running, succeeded and failed tasks of each run, the time and size of every task, and the spill and shuffle.
 - **Logs:** a panel each for `stdout`, `stderr` and `log4j`, at the bottom.
 
-Click a run in the table to zoom in on it, or click its `App ID` to open it in the History Server. To see only some of the containers, choose them in `Container` at the top. The charts and logs of the driver and the executors follow it, but the table of runs and the finished tasks do not change. Each container has the same colour in every chart, and an executor has the colour of its worker.
+The dashboard opens with the last hour. To see older runs, change the time range at the top right.
+
+- **One run:** click it in the table to zoom in on it, or click its `App ID` to open it in the History Server.
+- **Some runs:** choose them in `App ID` at the top, by the ID or by the name of the experiment. It lists every run of the time range.
+- **More runs:** the table, and the charts of the driver and the executors, show the latest 350 of the time range. To see more, use `Show` at the top.
+- **Some containers:** choose them in `Container` at the top. The table of runs and the finished tasks do not change.
+
+Each container has the same colour in every chart, and an executor has the colour of its worker.
 
 Each session of `task sql` is a run too, named `spark-sql/<date>-<time>`. This does not work if you start `spark-sql` yourself inside the container.
 
 ### Read the charts
 
-- **Skewed data:** look for dots far above the others in `Task time` and `Task size`, or for a stage with a max far above its 75th percentile in the table next to the runs. The size of a task is what it read, from files or the cache and from the shuffle.
-- **Spill and shuffle:** they come from Spark, with the same values as the Spark UI. Spark only counts a task when it ends, so they go up in steps. To see the files grow while the tasks run, look at the free disk space. All containers share one disk, so there is one line for all of them.
+- **Skewed data:** a few tasks get most of the data. Look for dots far above the others in `Task time` and `Task size`, or for a stage with a max far above its 75th percentile in the table next to the runs. The size of a task is what it read, from files or the cache and from the shuffle.
+- **Spill and shuffle:** spill is data that did not fit in memory and went to disk, and shuffle is data that moves between tasks. They come from Spark, with the same values as the Spark UI. Spark only counts a task when it ends, so they go up in steps. To see the files grow while the tasks run, look at the free disk space. All containers share one disk, so there is one line for all of them.
 - **Disk writes:** use them to see when the disk is busy, not to measure spill. Linux writes files some time after Spark does, and never writes the ones deleted before that.
 - **Failed tasks:** a run can succeed with some, because Spark tries each task up to 4 times. Tasks that Spark stops itself, for example because their stage failed, are not counted as succeeded or failed.
 
 ### What it costs
 
-- **Time and memory:** it adds about 2 seconds to each run and uses about 600 MB of memory. Only compare the times of runs that both had it on, or both had it off.
+- **Time and memory:** it adds about 2 seconds to each run and uses about 400 MB of memory. Only compare the times of runs that both had it on, or both had it off.
+- **Long time ranges are slow:** it can only use 1 CPU, to leave the others to Spark. The last hour loads in about 1 second, but 7 days with hundreds of runs take 2 minutes or more, and the heap and garbage collection charts may not load. To make it faster, choose a run in `App ID`: with only one, 7 days take about 10 seconds. The charts also refresh less often when the range is longer.
 - **Disk:** its image is about 1 GB to download. Metrics are kept for a year, or until they use 2 GB. Logs have no limit. Both survive `task down`. To delete them, run `docker volume rm spark-lab_monitoring-data` with the cluster stopped.
 - **Access:** the monitoring container can control Docker through its socket, which it needs to read the metrics of the containers.
 

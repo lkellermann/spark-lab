@@ -34,10 +34,29 @@ Prefer the second one in production. The alert wanted to know if readings are mi
 
 ## Expected numbers
 
-Measured on the [reference machine](../README.md#reference-machine). The input is the one of the stage that reads the table.
+### On each size
+
+Measured on the [reference machine](../README.md#reference-machine), in the virtual machine of each size. **Load** is what the experiment uses on it.
+
+|  | Measure | `xsmall` | `small` | `medium` | `large` |
+|---|---|---|---|---|---|
+| **Load** | Rows | 1,500,000 | 3,000,000 | 8,000,000 | 12,000,000 |
+|  | Size of the data | 182 MB | 364 MB | 969 MB | 1,454 MB |
+|  | Memory of each executor | 1 GB | 1 GB | 1 GB | 1 GB |
+| `setup` | Time | 14 s | 16 s | 15 s | 18 s |
+| `problem` | Input | 102 KB | 102 KB | 103 KB | 102 KB |
+|  | Time | 4 s | 8 s | 5 s | 6 s |
+| `solution_1_vectored_io_off` | Input | 38 MB | 74 MB | 197 MB | 293 MB |
+|  | Time | 5 s | 8 s | 5 s | 5 s |
+| `solution_2_check_rows` | Input | 102 KB | 102 KB | 103 KB | 102 KB |
+|  | Time | 4 s | 8 s | 5 s | 6 s |
+
+### More about `medium`
+
+The input is the one of the stage that reads the table.
 
 | Step | Input | Records | Size of the files in the scan | Total task time | Query duration |
 |---|---|---|---|---|---|
-| `problem` | 103 KB | 8,000,000 | 970 MB | 9 s | 2.5 s |
-| `solution_1_vectored_io_off` | 197 MB | 8,000,000 | 970 MB | 9 s | 2.6 s |
-| `solution_2_check_rows` | 103 KB | 8,000,000 | 970 MB | 10 s | 2.7 s |
+| `problem` | 103 KB | 8,000,000 | 970 MB | 8 s | 3.2 s |
+| `solution_1_vectored_io_off` | 197 MB | 8,000,000 | 970 MB | 7 s | 3.0 s |
+| `solution_2_check_rows` | 103 KB | 8,000,000 | 970 MB | 8 s | 3.3 s |

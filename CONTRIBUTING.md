@@ -32,15 +32,17 @@ Copy [experiments/_template](experiments/_template) to `experiments/<name>`, wit
 |---|---|
 | `README.md` | The incident, and questions that the Spark UI can answer. Describe only the symptoms, not the cause |
 | `setup.py` | Generates the data. Keep it small, and the same on every run |
+| `rows.conf` | The number of rows on each [size](README.md#choose-a-size). The code reads it as `spark.lab.rows` |
 | `problem.py` | The job with the problem |
-| `compute.conf` | The Spark settings of every step. For a single step, use `<step>.conf` |
+| `compute.conf` | The Spark settings of every step. For a single step, use `<step>.conf`. A value can come from the size of the cluster, such as `${WORKER_MAX_HEAP}` |
 | `solution_1_<short_name>.py` | A fix. Add one file for each |
-| `SOLUTION.md` | The cause, what each fix costs, and the numbers to expect on the default cluster |
+| `SOLUTION.md` | The cause, what each fix costs, and the load and the numbers to expect on each size |
 
 [spill-sort](experiments/spill-sort) is a complete example. When yours works:
 
-1. Run `task test EXP=<name>`, which runs every step.
-2. Add it to the table in [README.md](README.md#solve-an-experiment) and in [README.pt-br.md](README.pt-br.md#resolva-um-experimento). `task list` finds it by itself.
+1. Run `task test EXP=<name>`, which runs every step. If you can, also try another size, such as `task up SIZE=small`.
+2. Write its load and the numbers you measured in its `SOLUTION.md`. For a size that you did not run, write `not measured`.
+3. Add it to the table in [README.md](README.md#solve-an-experiment) and in [README.pt-br.md](README.pt-br.md#resolva-um-experimento). `task list` finds it by itself.
 
 ## Check your changes
 
@@ -53,7 +55,7 @@ Copy [experiments/_template](experiments/_template) to `experiments/<name>`, wit
 | `task release:test` | Tests the scripts that compute the [versions](docs/maintaining.md#publish-a-version) and list the dependencies |
 | `task deps` | Lists what the lab [depends on](docs/maintaining.md#update-the-dependencies), and which ones Dependabot does not update |
 
-The checks cover Python, Markdown, shell scripts, the Dockerfile, Docker Compose and GitHub Actions. Each pull request runs them too, and also the experiments that it changes. If it changes the cluster, which is `docker/`, `taskfile.dist.yml` or the CI itself, it runs all of them. Every Monday, the CI runs everything on `main`.
+The checks cover Python, Markdown, shell scripts, the Dockerfile, Docker Compose and GitHub Actions. Each pull request runs them too, and also the experiments that it changes. If it changes the cluster, which is `docker/` (except `docker/monitoring`), `taskfile.dist.yml` or the CI itself, it runs all of them. Every Monday, the CI runs everything on `main`.
 
 The scan looks for known vulnerabilities, and fails on a critical one that has a fix. Update the package, or, if the vulnerability does not affect the lab, accept it in [.grype.yaml](.grype.yaml) with the reason. [SECURITY.md](SECURITY.md) explains the rules.
 

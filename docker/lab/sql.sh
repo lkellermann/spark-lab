@@ -4,6 +4,7 @@
 set -euo pipefail
 
 source /opt/spark/lab/monitoring.sh
+source /opt/spark/lab/wait_for_turn.sh
 
 # Only one session can use the list of tables. Without this check, a second one fails after many stack traces.
 # Closing the terminal does not end a session, and it would keep all the cores of the cluster.
@@ -19,6 +20,7 @@ if ! flock -n 9; then
   flock 9 # wait until it ends
 fi
 echo $$ > "$session"
+wait_for_turn spark-sql >&2
 
 # Without -e, spark-sql would ignore the query and open the prompt.
 if [[ $# -gt 0 && $1 != -* ]]; then set -- -e "$@"; fi
@@ -26,7 +28,7 @@ if [[ $# -gt 0 && $1 != -* ]]; then set -- -e "$@"; fi
 args=()
 # Hides the lines that every session prints, and that say nothing about it. It does so in the settings of each program,
 # because the prompt needs the terminal: with a filter in between, it could appear before the end of the output.
-driver_java='-Dlog4j2.configurationFile=file:/opt/spark/lab/log4j2-sql.properties'
+driver_java="$DRIVER_JAVA_OPTS -Dlog4j2.configurationFile=file:/opt/spark/lab/log4j2-sql.properties"
 executor_java='-Xlog:gc*:file=gc.log:time,uptime,level,tags' # as in submit.sh
 add_monitoring "spark-sql/$(date +%Y%m%d-%H%M%S)"
 if [ "${MONITORING:-}" = true ]; then

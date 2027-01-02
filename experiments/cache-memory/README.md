@@ -12,7 +12,7 @@ There are no errors and no failed tasks.
 task run EXP=cache-memory
 ```
 
-The first run also generates the data. Open the Spark UI from the links printed in the terminal; the History Server needs a few seconds after the run ends. The code is in `problem.py`, and the cluster settings are in `compute.conf`.
+The first run also generates the data. When it ends, open the Spark UI from the `Spark UI afterwards` link, which can need a few seconds to work. The code is in `problem.py`, and the cluster settings are in `compute.conf`.
 
 ## Investigate
 

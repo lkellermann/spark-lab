@@ -1,5 +1,5 @@
 # Databricks notebook source
-# Generates the payments table: 10 million rows with a unique payment_id, the same on every run.
+# Generates the payments table, with a unique payment_id, the same on every run.
 
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
@@ -7,7 +7,7 @@ from pyspark.sql import functions as F
 spark = SparkSession.builder.getOrCreate()
 
 PAYMENTS = "/opt/spark/data/useless-distinct/payments"
-ROWS = 10_000_000
+ROWS = int(spark.conf.get("spark.lab.rows"))  # from rows.conf
 
 # COMMAND ----------
 
