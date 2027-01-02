@@ -50,6 +50,47 @@ def test_spark_fits_in_the_containers(name):
     assert gigabytes(size[f"{container}_MEMORY"]) - heap >= 0.9
 
 
+def limits(cpus, memory):
+    unit = {"g": "GB", "m": "MB"}[memory[-1]]
+    return f"{cpus} CPU{'s' if float(cpus) > 1 else ''}, {memory[:-1]} {unit}"
+
+
+def driver(size):
+    return limits(size["DRIVER_CPUS"], size["DRIVER_MEMORY"])
+
+
+def workers(size):
+    if size["WORKERS"] == "0":
+        return "None"
+    each = limits(size["WORKER_CPUS"], size["WORKER_MEMORY"]).replace(", ", " and ")
+    return f"{size['WORKERS']}, with {each} each"
+
+
+def same_on_every_size(service):
+    compose = (ROOT / "docker/compose.yaml").read_text()
+    definition = compose.split(f"\n  {service}:\n")[1]
+    return limits(*re.search(r"cpus: (\S+)\n +memory: (\S+)", definition).groups())
+
+
+def grafana(size):
+    return same_on_every_size("monitoring") if size["MONITORING"] == "true" else "Off"
+
+
+@pytest.mark.parametrize(
+    ("container", "describe"),
+    [
+        ("Driver", driver),
+        ("Workers", workers),
+        ("Spark Master", lambda _: same_on_every_size("spark-master")),
+        ("History Server", lambda _: same_on_every_size("spark-history-server")),
+        ("Grafana", grafana),
+    ],
+)
+def test_the_reference_has_the_limits_of_each_container(container, describe):
+    row = " | ".join(describe(read_size(name)) for name in SIZES)
+    assert f"| {container} | {row} |" in (ROOT / "experiments/README.md").read_text()
+
+
 def rows_name(experiment):
     return experiment.name.upper().replace("-", "_") + "_ROWS"
 
