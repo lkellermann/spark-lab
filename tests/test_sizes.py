@@ -26,16 +26,17 @@ def test_every_file_is_a_known_size():
 
 
 @pytest.mark.parametrize("name", SIZES)
-def test_one_cpu_and_one_gigabyte_stay_for_the_virtual_machine(name):
+def test_cpu_and_memory_stay_for_the_virtual_machine(name):
     size = read_size(name)
     workers = int(size["WORKERS"])
     cpus = float(size["DRIVER_CPUS"]) + workers * float(size["WORKER_CPUS"])
     memory = gigabytes(size["DRIVER_MEMORY"]) + workers * gigabytes(size["WORKER_MEMORY"])
-    grafana = 0.75 if name == "small" else 0  # the larger sizes have memory to spare
+    free_cpus = 0.25 if name == "xsmall" else 1  # one of two would be too much
+    grafana = 0.75 if name == "small" else 0  # the others have memory to spare
     # The third of each worker of large is rounded down.
-    assert cpus == pytest.approx(int(size["VM_CPUS"]) - 1, abs=0.02)
+    assert cpus == pytest.approx(int(size["VM_CPUS"]) - free_cpus, abs=0.02)
     assert memory == pytest.approx(int(size["VM_MEMORY_GB"]) - 1 - grafana, abs=0.02)
-    assert cpus <= int(size["VM_CPUS"]) - 1
+    assert cpus <= int(size["VM_CPUS"]) - free_cpus
     assert memory <= int(size["VM_MEMORY_GB"]) - 1
 
 

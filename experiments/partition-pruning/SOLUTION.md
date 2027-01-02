@@ -34,13 +34,13 @@ Measured on the [reference machine](../README.md#reference-machine), in the virt
 | **Load** | Rows | 3,000,000 | 6,000,000 | 20,000,000 | 30,000,000 |
 |  | Size of the data | 28 MB | 55 MB | 183 MB | 274 MB |
 |  | Memory of each executor | 1 GB | 1 GB | 1 GB | 1 GB |
-| `setup` | Time | 13 s | 15 s | 10 s | 11 s |
+| `setup` | Time | 14 s | 15 s | 10 s | 11 s |
 | `problem` | Partitions read | 365 | 365 | 365 | 365 |
-|  | Time | 25 s | 23 s | 22 s | 23 s |
+|  | Time | 21 s | 23 s | 22 s | 23 s |
 | `solution_1_builtin_function` | Partitions read | 28 | 28 | 28 | 28 |
-|  | Time | 11 s | 10 s | 6 s | 6 s |
+|  | Time | 9 s | 10 s | 6 s | 6 s |
 | `solution_2_filter_first` | Partitions read | 28 | 28 | 28 | 28 |
-|  | Time | 11 s | 10 s | 6 s | 6 s |
+|  | Time | 8 s | 10 s | 6 s | 6 s |
 
 ### More about `medium`
 

@@ -37,14 +37,14 @@ Measured on the [reference machine](../README.md#reference-machine), in the virt
 |  | Memory of each executor | 512 MB | 512 MB | 1 GB | 1 GB |
 | `setup` | Time | 12 s | 14 s | 12 s | 16 s |
 | `problem` | Shuffle write | 193 MB | 310 MB | 774 MB | 1,547 MB |
-|  | Spill (memory) | 744 MB | 572 MB | 1,476 MB | 2,769 MB |
-|  | Time | 16 s | 15 s | 12 s | 14 s |
+|  | Spill (memory) | 381 MB | 572 MB | 1,476 MB | 2,769 MB |
+|  | Time | 11 s | 15 s | 12 s | 14 s |
 | `check_duplicates` | Shuffle write | 14 MB | 22 MB | 54 MB | 108 MB |
 |  | Spill (memory) | 408 MB | 620 MB | 1,544 MB | 3,252 MB |
-|  | Time | 10 s | 12 s | 8 s | 10 s |
+|  | Time | 7 s | 12 s | 8 s | 10 s |
 | `solution_1_no_distinct` | Shuffle write | 0 | 0 | 0 | 0 |
 |  | Spill (memory) | 0 | 0 | 0 | 0 |
-|  | Time | 5 s | 7 s | 4 s | 5 s |
+|  | Time | 4 s | 7 s | 4 s | 5 s |
 
 ### More about `medium`
 

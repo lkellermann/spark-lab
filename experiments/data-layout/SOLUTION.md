@@ -48,13 +48,13 @@ Measured on the [reference machine](../README.md#reference-machine), in the virt
 | **Load** | Rows | 1,500,000 | 2,500,000 | 5,000,000 | 7,500,000 |
 |  | Size of the data | 103 MB | 172 MB | 342 MB | 513 MB |
 |  | Memory of each executor | 1.5 GB | 1.5 GB | 1.5 GB | 1.5 GB |
-| `setup` | Time | 20 s | 23 s | 14 s | 15 s |
+| `setup` | Time | 14 s | 23 s | 14 s | 15 s |
 | `problem` | Files read for one state | 365 | 365 | 365 | 365 |
-|  | Time | 23 s | 27 s | 15 s | 14 s |
+|  | Time | 16 s | 27 s | 15 s | 14 s |
 | `solution_1_zorder` | Files read for one state | 23 | 31 | 48 | 61 |
-|  | Time | 53 s | 56 s | 35 s | 34 s |
+|  | Time | 46 s | 56 s | 35 s | 34 s |
 | `solution_2_liquid_clustering` | Files read for one state | 18 | 24 | 42 | 54 |
-|  | Time | 54 s | 54 s | 34 s | 38 s |
+|  | Time | 46 s | 54 s | 34 s | 38 s |
 
 ### More about `medium`
 

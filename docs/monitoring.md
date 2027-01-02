@@ -6,7 +6,7 @@ How to read the charts of Grafana, and where to find the logs of each run.
 
 ## Monitor with Grafana
 
-`task up` also starts Grafana, at <http://localhost:3000>. On the `xsmall` [size](../README.md#choose-a-size) it is off, because it takes memory that the cluster may need. To use it there, run `task up SIZE=xsmall MONITORING=true`. The Spark Lab dashboard has:
+`task up` also starts Grafana, at <http://localhost:3000>. The Spark Lab dashboard has:
 
 - **Containers:** the CPU, memory, disk writes and network of each one, and the free disk space.
 - **JVM:** the heap and garbage collections of the driver and the executors.

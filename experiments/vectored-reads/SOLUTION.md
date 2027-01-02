@@ -45,11 +45,11 @@ Measured on the [reference machine](../README.md#reference-machine), in the virt
 |  | Memory of each executor | 1 GB | 1 GB | 1 GB | 1 GB |
 | `setup` | Time | 14 s | 16 s | 15 s | 18 s |
 | `problem` | Input | 102 KB | 102 KB | 103 KB | 102 KB |
-|  | Time | 5 s | 8 s | 5 s | 6 s |
+|  | Time | 4 s | 8 s | 5 s | 6 s |
 | `solution_1_vectored_io_off` | Input | 38 MB | 74 MB | 197 MB | 293 MB |
-|  | Time | 6 s | 8 s | 5 s | 5 s |
+|  | Time | 5 s | 8 s | 5 s | 5 s |
 | `solution_2_check_rows` | Input | 102 KB | 102 KB | 103 KB | 102 KB |
-|  | Time | 6 s | 8 s | 5 s | 6 s |
+|  | Time | 4 s | 8 s | 5 s | 6 s |
 
 ### More about `medium`
 

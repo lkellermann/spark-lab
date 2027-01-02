@@ -42,11 +42,11 @@ The data is in a folder of the Mac that Colima shares, and the spill and the shu
 
 | Container | `xsmall` | `small` | `medium` | `large` |
 |---|---|---|---|---|
-| Driver | 1 CPU, 3 GB | 0.5 CPU, 1 GB | 1 CPU, 1 GB | 1 CPU, 1 GB |
+| Driver | 1.75 CPUs, 3 GB | 0.5 CPU, 1 GB | 1 CPU, 1 GB | 1 CPU, 1 GB |
 | Workers | None | 2, with 1.25 CPUs and 2.625 GB each | 2, with 3 CPUs and 7 GB each | 3, with 3.33 CPUs and 7.33 GB each |
 | Spark Master | 0.5 CPU, 256 MB | 0.5 CPU, 256 MB | 0.5 CPU, 256 MB | 0.5 CPU, 256 MB |
 | History Server | 0.5 CPU, 320 MB | 0.5 CPU, 320 MB | 0.5 CPU, 320 MB | 0.5 CPU, 320 MB |
-| Grafana | Off | 1 CPU, 640 MB | 1 CPU, 640 MB | 1 CPU, 640 MB |
+| Grafana | 1 CPU, 640 MB | 1 CPU, 640 MB | 1 CPU, 640 MB | 1 CPU, 640 MB |
 
-- **The driver and the workers** leave 1 CPU and 1 GB free for the virtual machine, the Spark Master and the History Server, and for Grafana on `medium` and `large`. On `small`, they leave another 0.75 GB for Grafana.
+- **The driver and the workers** leave 1 CPU and 1 GB free for the virtual machine, the Spark Master, the History Server and Grafana. On `xsmall`, they leave only 0.25 CPU, because 1 of its 2 CPUs would be almost idle. On `small`, they leave another 0.75 GB for Grafana.
 - **The executors** get only a part of the memory of their container, because it also has to fit what Java uses outside the heap. Each experiment chooses how much, and its `SOLUTION.md` has the value for each size.

@@ -70,14 +70,13 @@ O cluster tem quatro tamanhos, para um Docker com recursos diferentes. Para usar
 
 | Tamanho | O Docker precisa de | Driver | Workers | O Spark executa |
 |---|---|---|---|---|
-| `xsmall` | 2 CPUs, 4 GB | 1 CPU, 3 GB | Nenhum: o driver faz o trabalho deles | 1 task por vez |
+| `xsmall` | 2 CPUs, 4 GB | 1,75 CPU, 3 GB | Nenhum: o driver faz o trabalho deles | 1 task por vez |
 | `small` | 4 CPUs, 8 GB | 0,5 CPU, 1 GB | 2, com 1,25 CPU e 2,625 GB cada | 2 tasks por vez |
 | `medium` (padrão) | 8 CPUs, 16 GB | 1 CPU, 1 GB | 2, com 3 CPUs e 7 GB cada | 6 tasks por vez |
 | `large` | 12 CPUs, 24 GB | 1 CPU, 1 GB | 3, com 3,33 CPUs e 7,33 GB cada | 9 tasks por vez |
 
-- **1 CPU e 1 GB sempre ficam livres,** para a máquina virtual do Docker, o Spark Master e o History Server.
+- **1 CPU e 1 GB ficam livres,** para a máquina virtual do Docker, o Spark Master, o History Server e o [Grafana](docs/monitoring.pt-br.md). No `xsmall`, que só tem 2 CPUs, é 0,25 CPU. No `small`, mais 0,75 GB ficam livres para o Grafana.
 - **Todo experimento funciona em todos os tamanhos.** A quantidade de dados muda com o tamanho, então o problema aparece em todos eles. Depois que você muda o tamanho, a próxima execução de cada experimento gera os dados dele de novo. O `SOLUTION.md` de cada um, em inglês, tem os números dele em todos os tamanhos.
-- **O [Grafana](docs/monitoring.pt-br.md) fica desligado no `xsmall`,** para deixar a memória para o Spark. Para usá-lo mesmo assim, acrescente `MONITORING=true`. No `small`, mais 0,75 GB ficam livres para ele.
 
 Tudo o que depende do tamanho está em [docker/config](docker/config), com um arquivo para cada: as CPUs, a memória e as linhas de cada experimento.
 
@@ -180,7 +179,7 @@ task sql -- 'SELECT count(*) FROM parquet.`/opt/spark/data/spill-sort/events`'
 
 Esse link só funciona enquanto a aplicação está em execução. Se ela terminar antes de você abri-lo, use `HOLD=true` ou o History Server, que mostra uma execução alguns segundos depois do fim dela.
 
-O Grafana inicia junto com o cluster, exceto no `xsmall`. Ele usa cerca de 400 MB de memória e acrescenta cerca de 2 segundos a cada execução, então você pode deixá-lo de fora com `task up MONITORING=false`. Veja [como ler os gráficos dele e os logs](docs/monitoring.pt-br.md).
+O Grafana inicia junto com o cluster. Ele usa cerca de 400 MB de memória e acrescenta cerca de 2 segundos a cada execução, então você pode deixá-lo de fora com `task up MONITORING=false`. Veja [como ler os gráficos dele e os logs](docs/monitoring.pt-br.md).
 
 **Se você conhece o Databricks,** `problem.py` e as outras etapas são notebooks, no formato de código-fonte do Databricks. O `compute.conf` é o Spark config do cluster, e o `<etapa>.conf` é o de uma única etapa.
 

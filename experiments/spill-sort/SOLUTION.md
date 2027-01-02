@@ -50,14 +50,14 @@ Measured on the [reference machine](../README.md#reference-machine), in the virt
 | **Load** | Rows | 6,000,000 | 8,000,000 | 12,000,000 | 18,000,000 |
 |  | Size of the data | 483 MB | 643 MB | 963 MB | 1,443 MB |
 |  | Memory of each executor | 1 GB | 1 GB | 1 GB | 1 GB |
-| `setup` | Time | 24 s | 21 s | 13 s | 16 s |
+| `setup` | Time | 21 s | 21 s | 13 s | 16 s |
 | `problem` | Spill (memory) | 608 MB | 608 MB | 672 MB | 1,120 MB |
-|  | Time | 20 s | 18 s | 11 s | 11 s |
+|  | Time | 19 s | 18 s | 11 s | 11 s |
 | `solution_1_more_partitions` | Spill (memory) | 0 | 0 | 0 | 0 |
-|  | Time | 18 s | 17 s | 10 s | 10 s |
+|  | Time | 14 s | 17 s | 10 s | 10 s |
 | `solution_2_bigger_executor` | Memory of each executor | 1.5 GB | 1.5 GB | 6 GB | 6 GB |
 |  | Spill (memory) | 0 | 0 | 0 | 0 |
-|  | Time | 19 s | 17 s | 10 s | 11 s |
+|  | Time | 16 s | 17 s | 10 s | 11 s |
 
 ### More about `medium`
 
