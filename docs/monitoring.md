@@ -26,7 +26,8 @@ Each session of `task sql` is a run too, named `spark-sql/<date>-<time>`. This d
 
 ### What it costs
 
-- **Time and memory:** it adds about 2 seconds to each run and uses about 600 MB of memory. Only compare the times of runs that both had it on, or both had it off.
+- **Time and memory:** it adds about 2 seconds to each run and uses about 400 MB of memory. Only compare the times of runs that both had it on, or both had it off.
+- **Long time ranges are slow:** it can only use 1 CPU, to leave the others to Spark. The last hour loads in about 1 second, but 7 days can take 45 seconds, and with 30 days some charts do not load.
 - **Disk:** its image is about 1 GB to download. Metrics are kept for a year, or until they use 2 GB. Logs have no limit. Both survive `task down`. To delete them, run `docker volume rm spark-lab_monitoring-data` with the cluster stopped.
 - **Access:** the monitoring container can control Docker through its socket, which it needs to read the metrics of the containers.
 

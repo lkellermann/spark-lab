@@ -26,7 +26,8 @@ Cada sessão do `task sql` também é uma execução, com o nome `spark-sql/<dat
 
 ### Quanto custa
 
-- **Tempo e memória:** o monitoramento acrescenta cerca de 2 segundos a cada execução e usa cerca de 600 MB de memória. Só compare os tempos de execuções em que ele estava ligado nas duas, ou desligado nas duas.
+- **Tempo e memória:** o monitoramento acrescenta cerca de 2 segundos a cada execução e usa cerca de 400 MB de memória. Só compare os tempos de execuções em que ele estava ligado nas duas, ou desligado nas duas.
+- **Períodos longos são lentos:** ele só pode usar 1 CPU, para deixar as outras para o Spark. A última hora carrega em cerca de 1 segundo, mas 7 dias podem levar 45 segundos, e com 30 dias alguns gráficos não carregam.
 - **Disco:** a imagem dele tem cerca de 1 GB para baixar. As métricas são mantidas por um ano, ou até ocuparem 2 GB. Os logs não têm limite. Ambos continuam lá depois do `task down`. Para apagá-los, execute `docker volume rm spark-lab_monitoring-data` com o cluster parado.
 - **Acesso:** o container de monitoramento pode controlar o Docker pelo socket, que ele usa para ler as métricas dos containers.
 

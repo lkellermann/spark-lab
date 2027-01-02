@@ -163,7 +163,7 @@ task sql -- 'SELECT count(*) FROM parquet.`/opt/spark/data/spill-sort/events`'
 
 Esse link só funciona enquanto a aplicação está em execução. Se ela terminar antes de você abri-lo, use `HOLD=true` ou o History Server, que mostra uma execução alguns segundos depois do fim dela.
 
-O Grafana inicia junto com o cluster. Ele usa cerca de 600 MB de memória e acrescenta cerca de 2 segundos a cada execução, então você pode deixá-lo de fora com `task up MONITORING=false`. Veja [como ler os gráficos dele e os logs](docs/monitoring.pt-br.md).
+O Grafana inicia junto com o cluster. Ele usa cerca de 400 MB de memória e acrescenta cerca de 2 segundos a cada execução, então você pode deixá-lo de fora com `task up MONITORING=false`. Veja [como ler os gráficos dele e os logs](docs/monitoring.pt-br.md).
 
 **Se você conhece o Databricks,** `problem.py` e as outras etapas são notebooks, no formato de código-fonte do Databricks. O `compute.conf` é o Spark config do cluster, e o `<etapa>.conf` é o de uma única etapa.
 

@@ -64,14 +64,22 @@ services:
   monitoring:
     image: grafana/otel-lgtm:0.44.0
     profiles: [monitoring]
+    entrypoint: ["/etc/spark-lab/start.sh"]
     environment:
+      GOGC: 50 # the programs free their memory sooner
+      GF_PLUGINS_PREINSTALL_DISABLED: true # or Grafana downloads plugins that the lab does not use
+      GF_UNIFIED_ALERTING_ENABLED: false
       OTELCOL_EXTRA_ARGS: --config=file:/etc/spark-lab/otelcol.yaml
       # Keep a year instead of 15 days (Loki has no limit), and end the lines of a run
       # 3 seconds after its last value instead of 5 minutes.
+      # The last two keep a chart of many days from using all the memory. Prometheus gets 40% of it.
       PROMETHEUS_EXTRA_ARGS: >-
         --storage.tsdb.retention.time=1y
         --storage.tsdb.retention.size=2GB
         --query.lookback-delta=3s
+        --query.max-concurrency=2
+        --auto-gomemlimit.ratio=0.4
+      GF_DATAPROXY_TIMEOUT: 120 # seconds, for the same charts
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/spark-lab/dashboards/spark-lab.json
     volumes:
       - ./monitoring:/etc/spark-lab:ro
@@ -80,9 +88,15 @@ services:
       - ../executor-logs:/opt/spark/work:ro # for stdout and stderr
       # For the metrics of the containers. It gives this one control over Docker.
       - /var/run/docker.sock:/var/run/docker.sock:ro
+    deploy:
+      resources:
+        limits:
+          cpus: 1
+          memory: 640m
     ports:
       - "127.0.0.1:3000:3000"
     healthcheck:
+      test: curl -fsS --fail-early localhost:3000/api/health localhost:3100/ready localhost:9090/-/ready localhost:13133/ready
       interval: 2s
       timeout: 5s
       retries: 60
