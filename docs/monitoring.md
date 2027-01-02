@@ -13,7 +13,7 @@ How to read the charts of Grafana, and where to find the logs of each run.
 - **Tasks:** the running, succeeded and failed tasks of each run, the time and size of every task, and the spill and shuffle.
 - **Logs:** a panel each for `stdout`, `stderr` and `log4j`, at the bottom.
 
-Click a run in the table to zoom in on it, or click its `App ID` to open it in the History Server. To see only some of the containers, choose them in `Container` at the top. The charts and logs of the driver and the executors follow it, but the table of runs and the finished tasks do not change. Each container has the same colour in every chart, and an executor has the colour of its worker.
+Click a run in the table to zoom in on it, or click its `App ID` to open it in the History Server. You can also choose one or more applications in `App ID` at the top, where you can search by the ID or by the name of the experiment. To see only some of the containers, choose them in `Container` at the top. The charts and logs of the driver and the executors follow it, but the table of runs and the finished tasks do not change. Each container has the same colour in every chart, and an executor has the colour of its worker.
 
 Each session of `task sql` is a run too, named `spark-sql/<date>-<time>`. This does not work if you start `spark-sql` yourself inside the container.
 

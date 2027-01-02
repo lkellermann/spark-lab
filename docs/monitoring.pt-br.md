@@ -13,7 +13,7 @@ O `task up` também inicia o Grafana, em <http://localhost:3000>. No [tamanho](.
 - **Tasks:** as tasks em andamento, concluídas com sucesso e com falha de cada execução, o tempo e o tamanho de cada task, e o spill e o shuffle.
 - **Logs:** um painel para cada um de `stdout`, `stderr` e `log4j`, no fim.
 
-Clique em uma execução na tabela para ver só o período dela, ou no `App ID` dela para abri-la no History Server. Para ver só alguns containers, escolha-os em `Container`, no topo. Os gráficos e os logs do driver e dos executors acompanham a escolha, mas a tabela de execuções e as tasks finalizadas não mudam. Cada container tem a mesma cor em todos os gráficos, e um executor tem a cor do worker dele.
+Clique em uma execução na tabela para ver só o período dela, ou no `App ID` dela para abri-la no History Server. Você também pode escolher uma ou mais aplicações em `App ID`, no topo, e pesquisar pelo ID ou pelo nome do experimento. Para ver só alguns containers, escolha-os em `Container`, no topo. Os gráficos e os logs do driver e dos executors acompanham a escolha, mas a tabela de execuções e as tasks finalizadas não mudam. Cada container tem a mesma cor em todos os gráficos, e um executor tem a cor do worker dele.
 
 Cada sessão do `task sql` também é uma execução, com o nome `spark-sql/<data>-<hora>`. Isso não funciona se você iniciar o `spark-sql` por conta própria dentro do container.
 

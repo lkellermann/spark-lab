@@ -17,17 +17,18 @@
     "list": [
       {
         "name": "run",
-        "label": "Run",
+        "label": "App ID",
         "type": "query",
         "datasource": {
           "type": "prometheus",
           "uid": "prometheus"
         },
         "query": {
-          "query": "label_values(jvm_cpu_count{process=\"driver\"}, run)",
+          "query": "query_result(label_join(label_replace(max by (spark_app_id, spark_run) (last_over_time(target_info{spark_app_id!=\"\"}[$__range])), \"run\", \"$1\", \"spark_run\", \"(.+)\") or on (run) group by (run) (last_over_time(jvm_cpu_count{process=\"driver\"}[$__range])), \"name\", \" \", \"spark_app_id\", \"run\"))",
           "refId": "run"
         },
-        "definition": "label_values(jvm_cpu_count{process=\"driver\"}, run)",
+        "definition": "query_result(label_join(label_replace(max by (spark_app_id, spark_run) (last_over_time(target_info{spark_app_id!=\"\"}[$__range])), \"run\", \"$1\", \"spark_run\", \"(.+)\") or on (run) group by (run) (last_over_time(jvm_cpu_count{process=\"driver\"}[$__range])), \"name\", \" \", \"spark_app_id\", \"run\"))",
+        "regex": "/name=\" ?(?<text>app-\\S+ [^\"]+(?=\\/)|[^\"]+)[^\"]*\",run=\"(?<value>[^\"]+)\"/",
         "refresh": 2,
         "sort": 2,
         "multi": true,
