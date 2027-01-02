@@ -1273,7 +1273,7 @@
       "id": 2,
       "type": "timeseries",
       "title": "Container CPU",
-      "description": "Cores in use. A worker runs 4 tasks at once.",
+      "description": "Cores in use. An executor runs one task for each of its cores.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1587,7 +1587,7 @@
       "id": 15,
       "type": "timeseries",
       "title": "Running tasks",
-      "description": "Stacked, so the top is the total. A worker runs 4 tasks at once. Tasks shorter than a second can be missing.",
+      "description": "Stacked, so the top is the total. An executor runs one task for each of its cores. Tasks shorter than a second can be missing.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"

@@ -4,7 +4,7 @@
 
 The table does not fit in memory. `persist()` keeps all 8 columns, but at most 6 of the 16 partitions fit. With a memory-only storage level, Spark drops the rest and reads it again from the source every time.
 
-Reading it again is also more expensive than before. Without the cache, each report reads only the one or two columns that it needs. With the cache, Spark has to rebuild complete partitions, so it reads all 8 columns.
+Reading it again is also more expensive than before. Without the cache, each report reads only the two columns that it needs. With the cache, Spark has to rebuild complete partitions, so it reads all 8 columns.
 
 ## What the Spark UI shows
 

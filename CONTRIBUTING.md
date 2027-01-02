@@ -55,7 +55,7 @@ Copy [experiments/_template](experiments/_template) to `experiments/<name>`, wit
 | `task release:test` | Tests the scripts that compute the [versions](docs/maintaining.md#publish-a-version) and list the dependencies |
 | `task deps` | Lists what the lab [depends on](docs/maintaining.md#update-the-dependencies), and which ones Dependabot does not update |
 
-The checks cover Python, Markdown, shell scripts, the Dockerfile, Docker Compose and GitHub Actions. Each pull request runs them too, and also the experiments that it changes. If it changes the cluster, which is `docker/`, `taskfile.dist.yml` or the CI itself, it runs all of them. Every Monday, the CI runs everything on `main`.
+The checks cover Python, Markdown, shell scripts, the Dockerfile, Docker Compose and GitHub Actions. Each pull request runs them too, and also the experiments that it changes. If it changes the cluster, which is `docker/` (except `docker/monitoring`), `taskfile.dist.yml` or the CI itself, it runs all of them. Every Monday, the CI runs everything on `main`.
 
 The scan looks for known vulnerabilities, and fails on a critical one that has a fix. Update the package, or, if the vulnerability does not affect the lab, accept it in [.grype.yaml](.grype.yaml) with the reason. [SECURITY.md](SECURITY.md) explains the rules.
 

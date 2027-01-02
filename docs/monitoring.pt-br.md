@@ -9,20 +9,25 @@ Como ler os gráficos do Grafana, e onde encontrar os logs de cada execução.
 O `task up` também inicia o Grafana, em <http://localhost:3000>. O dashboard Spark Lab mostra:
 
 - **Containers:** a CPU, a memória, as escritas em disco e a rede de cada um, e o espaço livre em disco.
-- **JVM:** o heap e os garbage collections do driver e dos executors.
+- **JVM:** o heap, que é a memória do Java, e os garbage collections, que a liberam, do driver e dos executors.
 - **Tasks:** as tasks em andamento, concluídas com sucesso e com falha de cada execução, o tempo e o tamanho de cada task, e o spill e o shuffle.
 - **Logs:** um painel para cada um de `stdout`, `stderr` e `log4j`, no fim.
 
-Clique em uma execução na tabela para ver só o período dela, ou no `App ID` dela para abri-la no History Server. Você também pode escolher uma ou mais aplicações em `App ID`, no topo, e pesquisar pelo ID ou pelo nome do experimento. Para ver só alguns containers, escolha-os em `Container`, no topo. Os gráficos e os logs do driver e dos executors acompanham a escolha, mas a tabela de execuções e as tasks finalizadas não mudam. Cada container tem a mesma cor em todos os gráficos, e um executor tem a cor do worker dele.
+O dashboard abre com a última hora. Para ver execuções mais antigas, mude o período no canto superior direito.
 
-A tabela mostra as 350 execuções mais recentes do período, e os gráficos do driver e dos executors acompanham a tabela. Para ver mais, escolha 1000 ou todas em `Show`, no topo. O `App ID` sempre lista todas as execuções, então você também pode escolher nele uma mais antiga.
+- **Uma execução:** clique nela na tabela para ver só o período dela, ou no `App ID` dela para abri-la no History Server.
+- **Algumas execuções:** escolha-as em `App ID`, no topo, pelo ID ou pelo nome do experimento. Ele lista todas as execuções do período.
+- **Mais execuções:** a tabela e os gráficos do driver e dos executors mostram as 350 mais recentes do período. Para ver mais, use `Show`, no topo.
+- **Alguns containers:** escolha-os em `Container`, no topo. A tabela de execuções e as tasks finalizadas não mudam.
+
+Cada container tem a mesma cor em todos os gráficos, e um executor tem a cor do worker dele.
 
 Cada sessão do `task sql` também é uma execução, com o nome `spark-sql/<data>-<hora>`. Isso não funciona se você iniciar o `spark-sql` por conta própria dentro do container.
 
 ### Leia os gráficos
 
-- **Dados desbalanceados (skew):** procure pontos muito acima dos outros em `Task time` e `Task size`, ou um stage com o máximo muito acima do percentil 75 na tabela ao lado das execuções. O tamanho de uma task é o que ela leu, de arquivos ou do cache e do shuffle.
-- **Spill e shuffle:** vêm do Spark, com os mesmos valores da Spark UI. O Spark só conta uma task quando ela termina, então eles sobem em degraus. Para ver os arquivos crescerem enquanto as tasks rodam, olhe o espaço livre em disco. Todos os containers usam o mesmo disco, então há uma linha só para todos.
+- **Dados desbalanceados (skew):** poucas tasks recebem a maior parte dos dados. Procure pontos muito acima dos outros em `Task time` e `Task size`, ou um stage com o máximo muito acima do percentil 75 na tabela ao lado das execuções. O tamanho de uma task é o que ela leu, de arquivos ou do cache e do shuffle.
+- **Spill e shuffle:** spill são dados que não couberam na memória e foram para o disco, e shuffle são dados que passam de uma task para outra. Vêm do Spark, com os mesmos valores da Spark UI. O Spark só conta uma task quando ela termina, então eles sobem em degraus. Para ver os arquivos crescerem enquanto as tasks rodam, olhe o espaço livre em disco. Todos os containers usam o mesmo disco, então há uma linha só para todos.
 - **Escritas em disco:** use-as para ver quando o disco está ocupado, não para medir o spill. O Linux grava os arquivos algum tempo depois do Spark, e nunca grava os que são apagados antes disso.
 - **Tasks com falha:** uma execução pode terminar com sucesso mesmo com algumas, porque o Spark tenta cada task até 4 vezes. As tasks que o próprio Spark interrompe, por exemplo porque o stage delas falhou, não contam como sucesso nem como falha.
 

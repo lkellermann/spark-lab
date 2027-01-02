@@ -55,7 +55,7 @@ O [spill-sort](experiments/spill-sort) é um exemplo completo. Quando o seu func
 | `task release:test` | Testa os scripts que calculam as [versões](docs/maintaining.pt-br.md#publique-uma-versão) e listam as dependências |
 | `task deps` | Lista do que o lab [depende](docs/maintaining.pt-br.md#atualize-as-dependências), e o que o Dependabot não atualiza |
 
-As verificações cobrem Python, Markdown, scripts shell, o Dockerfile, o Docker Compose e o GitHub Actions. Cada pull request também passa por elas, além de executar os experimentos que ele muda. Se ele mudar o cluster, que é o `docker/`, o `taskfile.dist.yml` ou a própria CI, executa todos. Toda segunda-feira, a CI executa tudo na `main`.
+As verificações cobrem Python, Markdown, scripts shell, o Dockerfile, o Docker Compose e o GitHub Actions. Cada pull request também passa por elas, além de executar os experimentos que ele muda. Se ele mudar o cluster, que é o `docker/` (exceto o `docker/monitoring`), o `taskfile.dist.yml` ou a própria CI, executa todos. Toda segunda-feira, a CI executa tudo na `main`.
 
 O scan procura vulnerabilidades conhecidas e falha se houver uma crítica que já tem correção. Atualize o pacote ou, se a vulnerabilidade não afetar o lab, aceite-a no [.grype.yaml](.grype.yaml), com o motivo. O [SECURITY.md](SECURITY.md), em inglês, explica as regras.
 

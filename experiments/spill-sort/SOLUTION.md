@@ -17,7 +17,7 @@ The sort spills to disk. The job sets `spark.sql.shuffle.partitions` to the numb
 
 1. **Jobs:** there are 4 jobs for one write. Spark reads the Parquet schema, samples the data to choose the sort ranges, writes the shuffle, and then sorts.
 2. **Stages:** the slowest tasks are in the last stage, which has 6 tasks.
-3. **Summary Metrics:** all 6 tasks take about the same time, so this is not skew. With skew, the maximum would be far above the median.
+3. **Summary Metrics:** all 6 tasks take about the same time, so this is not skew. With skew, a few tasks get most of the data, so the maximum would be far above the median.
 4. **Summary Metrics:** the *Spill (memory)* and *Spill (disk)* rows only appear when a stage spills. They measure the same data: its size in memory, and its size once written to disk.
 5. **SQL / DataFrame:** the *Sort* operator reports a spill size.
 6. **Executors:** each one has 434 MB of memory, shared by 3 cores.

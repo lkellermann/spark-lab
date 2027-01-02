@@ -18,4 +18,4 @@ Questions that can be answered from the Spark UI, in the order someone would ask
 
 ## Fix it
 
-Ask the reader to change a copy of `problem.py` or `compute.conf`, and say what the Spark UI should show once it works.
+Ask the reader to change `problem.py` or `compute.conf`, and say what the Spark UI should show once it works.

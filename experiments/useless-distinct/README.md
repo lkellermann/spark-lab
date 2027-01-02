@@ -12,7 +12,7 @@ The number of rows in the copy has always matched the source.
 task run EXP=useless-distinct
 ```
 
-The first run also generates the data. Open the Spark UI from the links printed in the terminal; the History Server needs a few seconds after the run ends. The code is in `problem.py`, and the cluster settings are in `compute.conf`.
+The first run also generates the data. When it ends, open the Spark UI from the `Spark UI afterwards` link, which can need a few seconds to work. The code is in `problem.py`, and the cluster settings are in `compute.conf`.
 
 ## Investigate
 
@@ -26,7 +26,7 @@ Write down your diagnosis before you go on.
 
 ## Fix it
 
-You can only remove that line if you know it does nothing. Find a cheap way to prove it first, then compare it with this step:
+Before you change a line, find a cheap way to prove that the result stays the same. Then compare it with this step:
 
 ```sh
 task run EXP=useless-distinct STEP=check_duplicates
