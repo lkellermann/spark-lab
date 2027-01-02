@@ -1,8 +1,8 @@
 """Runs a step file on a ready-made Spark session, the way a Databricks notebook gets one."""
 
+import ast
 import json
 import os
-import runpy
 import sys
 import time
 import traceback
@@ -23,17 +23,12 @@ def hold():
         print("There is no terminal to read from, so it stops now.", flush=True)
 
 
-def ask_master():
-    """Returns what the master knows about the workers and the applications."""
-    with urlopen("http://localhost:8080/json/", timeout=5) as response:
-        return json.load(response)
-
-
 def check_executor_size(spark):
     """Stops a run that would wait forever, because its executors do not fit in any worker."""
     asked = spark.sparkContext.getConf().get("spark.executor.memory", "1g")
     try:
-        workers = ask_master()["workers"]
+        with urlopen("http://spark-master:8080/json/", timeout=5) as response:
+            workers = json.load(response)["workers"]  # what the master knows about them
     except OSError:
         return  # Spark still says that the application is waiting
     alive = [worker["memory"] for worker in workers if worker["state"] == "ALIVE"]
@@ -47,34 +42,23 @@ def check_executor_size(spark):
         )
 
 
-def wait_for_cores(app_id):
-    """Waits for the application that uses the cores of the cluster, and says once which one it is.
+def run(step_file):
+    """Runs a step, with the number of rows that docker/config has for this size of the cluster.
 
-    If the step started without cores, Spark would only repeat a warning that blames the workers.
+    The steps have the one for medium, so their code is the same on every size.
     """
-    told = set()
-    start = time.monotonic()
-    while True:
-        try:
-            names = {app["id"]: app["name"] for app in ask_master()["activeapps"] if app["cores"]}
-        except OSError:
-            return
-        # Without another application, the cause is a different one, and Spark warns about it.
-        if app_id in names or not names:
-            return
-        # One that just ended can keep its cores for a moment.
-        if time.monotonic() - start > 2 and not told.issuperset(names):
-            told.update(names)
-            name = ", ".join(names.values())
-            print(f"Waiting for {name}, which is using the cores of the cluster.")
-            print("This run starts when it ends.", end=" ")
-            if name == "spark-sql":
-                print("To leave a SQL session, type exit; in its terminal.")
-                print("If you closed that terminal, 'task sql' offers to stop the session.\n")
-            else:
-                print("If it ran with HOLD=true, press Enter in its terminal.\n")
-            sys.stdout.flush()
-        time.sleep(0.5)
+    with open(step_file) as file:
+        step = ast.parse(file.read(), step_file)
+    if rows := os.environ.get("ROWS"):
+        for line in step.body:
+            if not isinstance(line, ast.Assign):
+                continue
+            name = ast.unparse(line.targets[0])
+            if name in ("ROWS", "EXPECTED_ROWS"):
+                line.value = ast.copy_location(ast.Constant(int(rows)), line.value)
+                print(f"{name} = {int(rows):,}, the load for {os.environ['SIZE']}.", flush=True)
+    code = compile(step, step_file, "exec")
+    exec(code, {"__name__": "__main__", "__file__": step_file})  # noqa: S102
 
 
 def show(error):
@@ -107,13 +91,11 @@ print(f"\n{app_name}")
 print(f"  Spark UI while it runs:  http://localhost:9090/proxy/{app_id}/jobs/")
 print(f"  Spark UI afterwards:     {history_url}\n", flush=True)
 
-wait_for_cores(app_id)
-
 start = time.monotonic()
 status = 1
 try:
     sys.argv = [step_file]
-    runpy.run_path(step_file, run_name="__main__")
+    run(step_file)
     status = 0
 except (Exception, SystemExit) as error:
     status = show(error)  # now, and not at the end, to see it before the pause

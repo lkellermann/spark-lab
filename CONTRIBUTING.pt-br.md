@@ -31,16 +31,18 @@ Copie [experiments/_template](experiments/_template) para `experiments/<nome>`, 
 | Arquivo | O que vai nele |
 |---|---|
 | `README.md` | O incidente, e perguntas que a Spark UI pode responder. Descreva só os sintomas, não a causa |
-| `setup.py` | Gera os dados. Mantenha-os pequenos, e iguais em toda execução |
+| `setup.py` | Gera os dados. Mantenha-os pequenos, e iguais em toda execução. O número de linhas vai em uma constante chamada `ROWS`, para o tamanho `medium` |
 | `problem.py` | O job com o problema |
-| `compute.conf` | As configurações do Spark de todas as etapas. Para uma única etapa, use `<etapa>.conf` |
+| `compute.conf` | As configurações do Spark de todas as etapas. Para uma única etapa, use `<etapa>.conf`. Um valor pode vir do tamanho do cluster, como `${WORKER_MAX_HEAP}` |
 | `solution_1_<nome_curto>.py` | Uma correção. Adicione um arquivo para cada uma |
-| `SOLUTION.md` | A causa, o custo de cada correção e os números esperados no cluster padrão |
+| `SOLUTION.md` | A causa, o custo de cada correção e a carga e os números esperados em cada tamanho |
 
 O [spill-sort](experiments/spill-sort) é um exemplo completo. Quando o seu funcionar:
 
-1. Execute `task test EXP=<nome>`, que executa todas as etapas.
-2. Adicione-o à tabela do [README.md](README.md#solve-an-experiment) e do [README.pt-br.md](README.pt-br.md#resolva-um-experimento). O `task list` o encontra sozinho.
+1. Em [docker/config](docker/config), adicione as linhas dele para os outros [tamanhos](README.pt-br.md#escolha-um-tamanho), como `SPILL_SORT_ROWS`. Mais ou menos o mesmo número por core é um bom começo.
+2. Execute `task test EXP=<nome>`, que executa todas as etapas. Se puder, teste também outro tamanho, como `task up SIZE=small`.
+3. Escreva a carga dele e os números que você mediu no `SOLUTION.md` dele, em inglês. Para um tamanho que você não executou, escreva `not measured`.
+4. Adicione-o à tabela do [README.md](README.md#solve-an-experiment) e do [README.pt-br.md](README.pt-br.md#resolva-um-experimento). O `task list` o encontra sozinho.
 
 ## Verifique as suas mudanças
 

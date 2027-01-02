@@ -39,13 +39,32 @@ Even with `CLUSTER BY`, writing this table did not sort it. `OPTIMIZE` did.
 
 ## Expected numbers
 
-Measured on the [reference machine](../README.md#reference-machine). The values are from the scan of each dashboard.
+### On each size
+
+Measured on the [reference machine](../README.md#reference-machine), in the virtual machine of each size. **Load** is what the experiment uses on it.
+
+|  | Measure | `xsmall` | `small` | `medium` | `large` |
+|---|---|---|---|---|---|
+| **Load** | Rows | 1,500,000 | 2,500,000 | 5,000,000 | 7,500,000 |
+|  | Size of the data | 103 MB | 172 MB | 342 MB | 513 MB |
+|  | Memory of each executor | 1.5 GB | 1.5 GB | 1.5 GB | 1.5 GB |
+| `setup` | Time | 20 s | 23 s | 14 s | 15 s |
+| `problem` | Files read for one state | 365 | 365 | 365 | 365 |
+|  | Time | 23 s | 27 s | 15 s | 14 s |
+| `solution_1_zorder` | Files read for one state | 23 | 31 | 48 | 61 |
+|  | Time | 53 s | 56 s | 35 s | 34 s |
+| `solution_2_liquid_clustering` | Files read for one state | 18 | 24 | 42 | 54 |
+|  | Time | 54 s | 54 s | 34 s | 38 s |
+
+### More about `medium`
+
+The values are from the scan of each dashboard.
 
 | Step | Files in the table | Daily: files read | State: files read | State: size read |
 |---|---|---|---|---|
 | `problem` | 365 | 1 | 365 | 342 MB |
-| `solution_1_zorder` | 170 | 8 | 48 | 96 MB |
-| `solution_2_liquid_clustering` | 170 | 5 | 39 | 78 MB |
+| `solution_1_zorder` | 170 | 10 | 48 | 97 MB |
+| `solution_2_liquid_clustering` | 170 | 5 | 42 | 85 MB |
 
 `compute.conf` sets a target of 2 MB per file, so this small table has enough files to skip. Do not copy that setting to a real table.
 

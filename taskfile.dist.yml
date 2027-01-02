@@ -8,22 +8,29 @@ vars:
   PUBLISHED_IMAGE: ghcr.io/lkellermann/spark-lab
   # The id of the image goes at the end, see image-if-missing.
   BUILD: docker image build ./docker -t {{.IMAGE}} --label spark-lab.id=
-  LAB: docker compose -f docker/compose.yaml
+  # The sizes are the files of docker/config. Only `task up` needs the right one: the rest use the cluster that is running.
+  SIZE: '{{.SIZE | default "medium"}}'
+  LAB: docker compose -f docker/compose.yaml --env-file docker/config/{{.SIZE}}.env
 
 tasks:
   up:
-    desc: "Start the cluster. Usage: task up [WORKERS=2] [MONITORING=false] [VERSION=1.0.0]"
+    desc: "Start the cluster. Usage: task up [SIZE=xsmall|small|medium|large] [MONITORING=true|false] [VERSION=1.0.0]"
     deps: [volumes]
     preconditions:
+      - sh: test -f docker/config/{{shellQuote .SIZE}}.env
+        msg: "No size named '{{.SIZE}}'. The sizes are xsmall, small, medium and large."
       - sh: docker info
         msg: "Docker is not running, or you do not have access to it. Run 'docker info' to see why."
     vars:
-      MONITORING: '{{.MONITORING | default "true"}}'
+      MONITORING:
+        # Each size has its own default. It runs before the checks above, so it has to accept a wrong size.
+        sh: '{{if .MONITORING}}echo {{shellQuote .MONITORING}}{{else}}sed -n "s/^MONITORING=//p" docker/config/{{shellQuote .SIZE}}.env 2> /dev/null || true{{end}}'
       # The releases have a v in their names, and the images do not.
       VERSION: '{{.VERSION | default "" | trimPrefix "v"}}'
       # A published version keeps its own name, so the next `task up` goes back to the image of the files in docker/.
       SPARK_IMAGE: '{{if .VERSION}}{{.PUBLISHED_IMAGE}}:{{.VERSION}}{{else}}{{.IMAGE}}{{end}}'
     cmds:
+      - task: check-size
       - task: '{{if .VERSION}}image-of-version{{else}}image-if-missing{{end}}'
         vars: { VERSION: '{{.VERSION}}' }
       - task: check-folder
@@ -35,7 +42,7 @@ tasks:
       - task: links
         vars: { MONITORING: '{{.MONITORING}}' }
     env:
-      WORKERS: '{{.WORKERS | default 2}}'
+      SIZE: '{{.SIZE}}'
       MONITORING: '{{.MONITORING}}'
       COMPOSE_PROFILES: '{{if eq .MONITORING "true"}}monitoring{{end}}'
 
@@ -206,10 +213,37 @@ tasks:
           echo "  WARNING: this address does not open the $1. Another program may be using the port."
           echo "  If so, stop that program, and then run 'task down' and 'task up'."
         }
-        link "Spark Master" http://localhost:9090 /json/ spark://spark-driver
+        link "Spark Master" http://localhost:9090 /json/ spark://spark-master
         link "History Server" http://localhost:18080 /api/v1/version '"spark"'
         {{if eq .MONITORING "true"}}link Grafana http://localhost:3000 /api/health '"database"'{{end}}
         echo "Run 'task list' to see the experiments."
+
+  # Without enough memory, Linux would stop a container in the middle of a run. With fewer CPUs, runs only take longer.
+  check-size:
+    internal: true
+    silent: true
+    cmds:
+      - |
+        cpus=$(docker info --format '{{`{{.NCPU}}`}}')
+        mb=$(($(docker info --format '{{`{{.MemTotal}}`}}') / 1048576))
+        fits() { # <size>. A virtual machine shows a bit less memory than it was given.
+          . "docker/config/$1.env"
+          [ "$mb" -ge $((VM_MEMORY_GB * 1024 * 9 / 10)) ]
+        }
+        if ! fits {{shellQuote .SIZE}}; then
+          echo "The size {{.SIZE}} is for a Docker with $VM_MEMORY_GB GB of memory, and yours has $(((mb + 512) / 1024)) GB."
+          for size in large medium small xsmall; do
+            if fits "$size"; then
+              echo "Use 'task up SIZE=$size', or give more memory to Docker."
+              exit 1
+            fi
+          done
+          echo "Give it at least $VM_MEMORY_GB GB, and then use 'task up SIZE=xsmall'."
+          exit 1
+        fi
+        if [ "$cpus" -lt "$VM_CPUS" ]; then
+          echo "The size {{.SIZE}} is for a Docker with $VM_CPUS CPUs, and yours has $cpus, so the runs will take longer."
+        fi
 
   # Docker Desktop and Colima only see some folders of the machine, such as the home folder. In another one, the containers
   # would get empty folders instead of the files of the lab, and errors that do not say why.

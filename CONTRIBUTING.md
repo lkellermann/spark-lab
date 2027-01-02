@@ -31,16 +31,18 @@ Copy [experiments/_template](experiments/_template) to `experiments/<name>`, wit
 | File | What goes in it |
 |---|---|
 | `README.md` | The incident, and questions that the Spark UI can answer. Describe only the symptoms, not the cause |
-| `setup.py` | Generates the data. Keep it small, and the same on every run |
+| `setup.py` | Generates the data. Keep it small, and the same on every run. The number of rows goes in a constant called `ROWS`, for the `medium` size |
 | `problem.py` | The job with the problem |
-| `compute.conf` | The Spark settings of every step. For a single step, use `<step>.conf` |
+| `compute.conf` | The Spark settings of every step. For a single step, use `<step>.conf`. A value can come from the size of the cluster, such as `${WORKER_MAX_HEAP}` |
 | `solution_1_<short_name>.py` | A fix. Add one file for each |
-| `SOLUTION.md` | The cause, what each fix costs, and the numbers to expect on the default cluster |
+| `SOLUTION.md` | The cause, what each fix costs, and the load and the numbers to expect on each size |
 
 [spill-sort](experiments/spill-sort) is a complete example. When yours works:
 
-1. Run `task test EXP=<name>`, which runs every step.
-2. Add it to the table in [README.md](README.md#solve-an-experiment) and in [README.pt-br.md](README.pt-br.md#resolva-um-experimento). `task list` finds it by itself.
+1. In [docker/config](docker/config), add its rows for the other [sizes](README.md#choose-a-size), such as `SPILL_SORT_ROWS`. About the same number per core is a good start.
+2. Run `task test EXP=<name>`, which runs every step. If you can, also try another size, such as `task up SIZE=small`.
+3. Write its load and the numbers you measured in its `SOLUTION.md`. For a size that you did not run, write `not measured`.
+4. Add it to the table in [README.md](README.md#solve-an-experiment) and in [README.pt-br.md](README.pt-br.md#resolva-um-experimento). `task list` finds it by itself.
 
 ## Check your changes
 

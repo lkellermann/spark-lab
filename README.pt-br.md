@@ -25,15 +25,15 @@ Cada experimento simula um pipeline com um problema. Você executa o problema, p
 
 | Você precisa de | Detalhes |
 |---|---|
-| Docker | [Docker Engine](https://docs.docker.com/engine/install/) e [Docker Compose](https://docs.docker.com/compose/), com cerca de 8 CPUs e 8 GB de memória, ou mais se você adicionar workers. No Mac, use o [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/), que já tem os dois, ou o [Colima](https://github.com/abiosoft/colima) |
+| Docker | [Docker Engine](https://docs.docker.com/engine/install/) e [Docker Compose](https://docs.docker.com/compose/), com pelo menos 2 CPUs e 4 GB de memória. O [tamanho](#escolha-um-tamanho) padrão precisa de 8 CPUs e 16 GB. No Mac, use o [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/), que já tem os dois, ou o [Colima](https://github.com/abiosoft/colima) |
 | [Task](https://taskfile.dev/) | Um executor de tarefas (alternativa ao Make), para os comandos do lab. No Mac, instale-o com `brew install go-task` |
 | [Git](https://git-scm.com/downloads) | O `task up` usa o Git mesmo se você não clonar o repositório |
-| Espaço livre em disco | Cerca de 15 GB: 5 GB para as imagens e até 7 GB para os dados de todos os experimentos |
+| Espaço livre em disco | Cerca de 15 GB: 5 GB para as imagens e até 7 GB para os dados de todos os experimentos, ou 10 GB no [tamanho](#escolha-um-tamanho) `large` |
 | Portas livres | 3000, 9090 e 18080 |
 | Sistema | macOS ou Linux. Ainda não testamos no Windows, mas o lab pode funcionar no [WSL 2](https://learn.microsoft.com/windows/wsl/install). Se você testar, [conte como foi](../../issues) |
 
 > [!TIP]
-> **Com o Colima,** instale também o Docker e o Compose com `brew install docker docker-compose`, e siga o aviso do Homebrew sobre `cliPluginsExtraDirs`. Depois inicie-o com `colima start --cpus 8 --memory 8`, porque por padrão ele só usa 2 CPUs e 2 GB. Se ele já estiver rodando, execute `colima stop` antes.
+> **Com o Colima,** instale também o Docker e o Compose com `brew install docker docker-compose`, e siga o aviso do Homebrew sobre `cliPluginsExtraDirs`. Depois inicie-o com `colima start --cpus 8 --memory 16`, ou com os valores de outro [tamanho](#escolha-um-tamanho), porque por padrão ele só usa 2 CPUs e 2 GB. Se ele já estiver rodando, execute `colima stop` antes.
 >
 > **Com o Docker Desktop,** ajuste as CPUs e a memória nas configurações dele.
 
@@ -51,7 +51,7 @@ cd spark-lab-*
 
 ### 3. Execute o seu primeiro experimento
 
-Inicie o cluster e execute o problema de um experimento. Na primeira vez, o comando também gera os dados:
+Inicie o cluster e execute o problema de um experimento. Na primeira vez, o comando também gera os dados. Se o Docker tiver menos de 16 GB de memória, [escolha um tamanho menor](#escolha-um-tamanho), como `task up SIZE=small`:
 
 ```sh
 task up
@@ -63,6 +63,23 @@ O primeiro `task up` demora mais, porque baixa duas imagens: a do Spark (cerca d
 A primeira execução mostra os links da Spark UI duas vezes. Use os que estão abaixo de `spill-sort / problem`, porque `spill-sort / setup` só gera os dados.
 
 Agora abra o [spill-sort](experiments/spill-sort), em inglês, que descreve o incidente e o que procurar. Deixe o `SOLUTION.md` dele para o final, porque ele tem as respostas. Quando terminar, pare o cluster com `task down`.
+
+### Escolha um tamanho
+
+O cluster tem quatro tamanhos, para um Docker com recursos diferentes. Para usar outro, execute `task up SIZE=<nome>`:
+
+| Tamanho | O Docker precisa de | Driver | Workers | O Spark executa |
+|---|---|---|---|---|
+| `xsmall` | 2 CPUs, 4 GB | 1 CPU, 3 GB | Nenhum: o driver faz o trabalho deles | 1 task por vez |
+| `small` | 4 CPUs, 8 GB | 0,5 CPU, 1 GB | 2, com 1,25 CPU e 2,625 GB cada | 2 tasks por vez |
+| `medium` (padrão) | 8 CPUs, 16 GB | 1 CPU, 1 GB | 2, com 3 CPUs e 7 GB cada | 6 tasks por vez |
+| `large` | 12 CPUs, 24 GB | 1 CPU, 1 GB | 3, com 3,33 CPUs e 7,33 GB cada | 9 tasks por vez |
+
+- **1 CPU e 1 GB sempre ficam livres,** para a máquina virtual do Docker, o Spark Master e o History Server.
+- **Todo experimento funciona em todos os tamanhos.** A quantidade de dados muda com o tamanho, então o problema aparece em todos eles. Depois que você muda o tamanho, a próxima execução de cada experimento gera os dados dele de novo. O `SOLUTION.md` de cada um, em inglês, tem os números dele em todos os tamanhos.
+- **O [Grafana](docs/monitoring.pt-br.md) fica desligado no `xsmall`,** para deixar a memória para o Spark. Para usá-lo mesmo assim, acrescente `MONITORING=true`. No `small`, mais 0,75 GB ficam livres para ele.
+
+Tudo o que depende do tamanho está em [docker/config](docker/config), com um arquivo para cada: as CPUs, a memória e as linhas de cada experimento.
 
 ### Outras formas de baixar o lab
 
@@ -133,8 +150,8 @@ Depois:
 
 | Comando | O que faz |
 |---|---|
-| `task up` | Inicia o cluster, com 2 workers de 4 cores e 4 GB cada |
-| `task up WORKERS=3` | Inicia o cluster com mais workers |
+| `task up` | Inicia o cluster, no tamanho `medium` |
+| `task up SIZE=small` | Inicia o cluster em [outro tamanho](#escolha-um-tamanho): `xsmall`, `small`, `medium` ou `large` |
 | `task up MONITORING=false` | Inicia o cluster sem o [Grafana](docs/monitoring.pt-br.md) |
 | `task up VERSION=1.0.0` | Inicia o cluster com a imagem de uma [versão publicada](../../releases). O próximo `task up` volta para a de sempre |
 | `task down` | Para o cluster e mantém os dados, os logs e as métricas |
@@ -148,7 +165,7 @@ task sql -- 'SELECT count(*) FROM parquet.`/opt/spark/data/spill-sort/events`'
 ```
 
 - **Tabelas:** as que você cria com um nome ficam em `data/warehouse`.
-- **Uma de cada vez:** só uma sessão pode ficar aberta. Ela usa todos os cores do cluster, então o `task run` avisa que está esperando e começa quando você sai da sessão.
+- **Uma de cada vez:** o cluster executa uma aplicação por vez. Enquanto uma sessão está aberta, o `task run` avisa que está esperando e começa quando você sai da sessão.
 - **Saia com `exit;`:** fechar o terminal não encerra a sessão. Se isso acontecer, o `task sql` pergunta se você quer encerrá-la.
 
 ## Onde olhar
@@ -163,7 +180,7 @@ task sql -- 'SELECT count(*) FROM parquet.`/opt/spark/data/spill-sort/events`'
 
 Esse link só funciona enquanto a aplicação está em execução. Se ela terminar antes de você abri-lo, use `HOLD=true` ou o History Server, que mostra uma execução alguns segundos depois do fim dela.
 
-O Grafana inicia junto com o cluster. Ele usa cerca de 400 MB de memória e acrescenta cerca de 2 segundos a cada execução, então você pode deixá-lo de fora com `task up MONITORING=false`. Veja [como ler os gráficos dele e os logs](docs/monitoring.pt-br.md).
+O Grafana inicia junto com o cluster, exceto no `xsmall`. Ele usa cerca de 400 MB de memória e acrescenta cerca de 2 segundos a cada execução, então você pode deixá-lo de fora com `task up MONITORING=false`. Veja [como ler os gráficos dele e os logs](docs/monitoring.pt-br.md).
 
 **Se você conhece o Databricks,** `problem.py` e as outras etapas são notebooks, no formato de código-fonte do Databricks. O `compute.conf` é o Spark config do cluster, e o `<etapa>.conf` é o de uma única etapa.
 

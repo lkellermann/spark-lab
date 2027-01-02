@@ -1,4 +1,5 @@
 # Cluster used by the simulations in experiments/. Start it with `task up`.
+# Its values come from the file of each size in config/, such as config/medium.env.
 name: spark-lab
 
 x-spark: &spark
@@ -13,17 +14,31 @@ x-spark: &spark
     - ../spark-logs:/opt/spark/spark-events
     - ../executor-logs:/opt/spark/work # stdout, stderr and gc.log of the driver and the executors
 
+x-daemon: &daemon
+  # The master, the workers and the History Server mostly keep lists, so they work with little memory.
+  SPARK_DAEMON_MEMORY: 128m
+  SPARK_DAEMON_JAVA_OPTS: -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+  MALLOC_ARENA_MAX: 2 # by default, Linux keeps more free memory for each thread of Java
+
+x-worker: &worker
+  <<: *daemon
+  SPARK_WORKER_CORES: ${WORKER_CORES}
+  SPARK_WORKER_MEMORY: ${WORKER_MAX_HEAP} # the largest executor that it can run
+
 services:
-  # Runs the Spark standalone master and the driver of every application:
-  # `task run` submits from this container.
-  spark-driver:
+  # The master, the History Server and the monitoring have the smallest limits that passed the tests, the same for every
+  # size. They share the CPU and the memory that each size leaves free.
+  spark-master:
     <<: *spark
-    # Only here: the other services reuse the same image.
-    build: .
     entrypoint: ["start-master.sh"]
     environment:
-      SPARK_MASTER_HOST: spark-driver
-      MONITORING: ${MONITORING:-false} # read by lab/monitoring.sh
+      <<: *daemon
+      SPARK_MASTER_HOST: spark-master
+    deploy:
+      resources:
+        limits:
+          cpus: 0.5
+          memory: 256m
     ports:
       - "127.0.0.1:9090:8080"
     healthcheck:
@@ -32,25 +47,58 @@ services:
       timeout: 5s
       retries: 30
 
-  # Fixed size, so an experiment behaves the same on every machine.
+  # Runs the driver of every application: `task run` submits from this container.
+  spark-driver:
+    <<: *spark
+    # Only here: the other services reuse the same image.
+    build: .
+    entrypoint: ["/opt/spark/lab/start-driver.sh"]
+    env_file: ./config/${SIZE:-medium}.env # for lab/submit.sh, which reads the load
+    environment:
+      <<: *worker # for a single node
+      SPARK_DRIVER_MEMORY: ${DRIVER_HEAP}
+      # It plans the queries, and the executors do the heavy work, so it can also use less memory outside the heap.
+      DRIVER_JAVA_OPTS: -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=64m -Xss512k
+      SIZE: ${SIZE:-medium} # read by the scripts of lab/, as the next two
+      WORKERS: ${WORKERS}
+      MONITORING: ${MONITORING:-false}
+    deploy:
+      resources:
+        limits:
+          cpus: ${DRIVER_CPUS:-0}
+          memory: ${DRIVER_MEMORY:-0}
+    depends_on: &after-master
+      spark-master:
+        condition: service_healthy
+        # A new master has another address, and workers can take minutes to find it.
+        restart: true
+
+  # Each size has fixed limits, so an experiment behaves the same on every machine.
   # Spark starts one executor per worker, as Databricks does.
   spark-worker:
     <<: *spark
-    entrypoint: ["start-worker.sh", "spark://spark-driver:7077"]
-    environment:
-      SPARK_WORKER_CORES: 4
-      SPARK_WORKER_MEMORY: 4g
+    entrypoint: ["start-worker.sh", "spark://spark-master:7077"]
+    environment: *worker
     deploy:
-      replicas: ${WORKERS:-2}
-    depends_on:
-      spark-driver:
-        condition: service_healthy
-        # A new driver has another address, and workers can take minutes to find it. `task up MONITORING=false` makes one.
-        restart: true
+      replicas: ${WORKERS:-0}
+      resources:
+        limits:
+          cpus: ${WORKER_CPUS:-0}
+          memory: ${WORKER_MEMORY:-0}
+    depends_on: *after-master
 
   spark-history-server:
     <<: *spark
     entrypoint: ["start-history-server.sh"]
+    environment:
+      <<: *daemon
+      # Keeps the pages of 3 applications in memory instead of 50. It lists all of them, and reads the others again.
+      SPARK_HISTORY_OPTS: -Dspark.history.retainedApplications=3
+    deploy:
+      resources:
+        limits:
+          cpus: 0.5
+          memory: 320m
     ports:
       - "127.0.0.1:18080:18080"
     healthcheck:

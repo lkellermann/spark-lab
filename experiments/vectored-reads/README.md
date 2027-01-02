@@ -28,7 +28,7 @@ Write down your diagnosis before you go on.
 
 There are two ways out: make Spark count the bytes again, or make the alert watch something else. Try yours in `compute.conf` or `problem.py`, run it again, and compare both runs in the [History Server](http://localhost:18080).
 
-It is fixed when *Input* shows about 200 MB, or when the job itself can tell that readings are missing.
+It is fixed when *Input* shows about 200 MB again (40 MB on `xsmall`, 75 MB on `small` and 300 MB on `large`), or when the job itself can tell that readings are missing.
 
 Then run the solutions, and read `SOLUTION.md`:
 
